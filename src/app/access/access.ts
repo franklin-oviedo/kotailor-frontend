@@ -10,6 +10,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthenticationError, AuthService } from '../auth/auth.service';
+import { apiUrl } from '../api.interceptor';
 
 @Component({
   selector: 'app-access',
@@ -19,6 +20,7 @@ import { AuthenticationError, AuthService } from '../auth/auth.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Access implements OnInit {
+  protected readonly googleLoginUrl = apiUrl('/api/auth/google');
   protected readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

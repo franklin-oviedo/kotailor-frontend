@@ -39,14 +39,19 @@ deben introducir datos reales mientras faltan controles de seguridad y revisión
 legal. La ficha permite probar versiones verificadas de medidas de **Pantalón**,
 camisas, chaquetas y vestidos. Las etiquetas de medidas utilizan **Contorno**
 en lugar de **Ancho**, sin modificar ni convertir los valores guardados.
-Abre **Prendas** desde el menú lateral en
-escritorio o desde **Más** en móvil. En `/prendas` se puede crear y buscar un catálogo
-por taller con precio base y plantillas de medidas; también se pueden editar
-las entradas y se detectan cambios concurrentes.
+Abre **Servicios** desde el menú lateral en escritorio o desde **Más** en móvil.
+En `/servicios` se puede crear y buscar un catálogo por taller con precio base y
+plantillas de medidas; también se pueden editar las entradas y se detectan
+cambios concurrentes. La categoría de lavandería no requiere medidas corporales.
+El enlace anterior `/prendas` redirige al catálogo de servicios.
 El tratamiento de ITBIS es una clasificación elegida por el taller, no una
 determinación fiscal. Las órdenes permiten seleccionar un cliente, una prenda
-y sus versiones de medidas verificadas. El propietario puede configurar una tasa
-de ITBIS para las nuevas órdenes gravadas; si falta, se advierte que el impuesto
+y sus versiones de medidas verificadas. La cantidad es entera y el precio indicado corresponde a cada unidad; el
+subtotal se calcula multiplicando ambos valores. Al crear una factura desde
+una orden, el selector excluye las órdenes sin saldo y las que ya tienen una
+factura activa; las órdenes con ITBIS pendiente permanecen disponibles.
+Si hay más resultados, se puede buscar por número de orden, cliente o servicio.
+El propietario puede configurar una tasa de ITBIS para las nuevas órdenes gravadas; si falta, se advierte que el impuesto
 y el total quedan sin calcular. Guardar la tasa no modifica órdenes anteriores.
 Para completar las órdenes gravadas pendientes, el propietario debe confirmar
 **Aplicar ITBIS a órdenes pendientes** en **Configuración fiscal**. El ajuste
@@ -86,9 +91,11 @@ de inventario se presenta explícitamente como no disponible.
   La app no envía comandos ESC/POS ni elude el diálogo del navegador; la longitud
   de página y el corte dependen de la configuración del controlador.
 - Antes de operar, imprime desde el equipo POS un ticket corto y uno largo.
-  Confirma los bordes, la última línea, logo y sello, legibilidad del QR y que el
-  corte no interrumpa el contenido. El QR apunta a la vista protegida del
-  documento y exige una sesión autorizada; no contiene datos personales.
+  Confirma los bordes, la última línea, el logo y, en tickets de factura, la
+  legibilidad del QR. Verifica que el corte no interrumpa el contenido.
+  El QR de factura apunta a su vista protegida y exige una sesión autorizada;
+  no contiene datos personales. Los tickets no incluyen sello; los recibos
+  tampoco incluyen QR.
 
 ### Demostración aislada de Reportes
 
@@ -139,7 +146,9 @@ ticket usan la paleta corporativa (#00A4B4, #005D74 y #61666A); la impresión
 térmica se adapta a blanco y negro para conservar legibilidad en la Epson.
 El logo y el sello se guardan en PostgreSQL; selecciona archivos PNG, JPG o JPEG
 de hasta 60 KB cada uno y pulsa **Guardar perfil** para guardar textos e imágenes
-juntos. Al recargar o volver a entrar, se recupera el perfil guardado.
+juntos. El sello aparece junto al total de la factura PDF y no aparece en los
+tickets ni recibos. Si no hay sello, no se reserva espacio. Al recargar o volver a entrar, se
+recupera el perfil guardado.
 Las facturas toman una copia de los datos e imágenes vigentes al emitirse,
 aunque el borrador se haya creado antes. Las facturas ya emitidas no se modifican.
 El PDF administrativo utiliza esa copia y no es un comprobante autorizado por DGII.
@@ -152,7 +161,10 @@ el estado actual; los términos y la política de privacidad son borradores que
 requieren revisión jurídica antes de lanzar el servicio.
 
 En Agenda, propietarios y encargados pueden crear, consultar, reprogramar y cancelar
-citas del taller. Los horarios se muestran en la zona de República Dominicana y
+citas del taller. Al abrir una cita nueva, el selector carga clientes del taller
+sin conservar búsquedas anteriores; permite buscar cuando hay más resultados.
+Los errores al cargar clientes o responsables se muestran por separado.
+Los horarios se muestran en la zona de República Dominicana y
 solo se comprueban conflictos con citas de la sastrería. Desde la configuración de
 Calendar pueden conectar una cuenta Google y elegir un calendario con permiso de escritura.
 La sincronización de citas y el cambio

@@ -1,15 +1,16 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Access } from './access/access';
+import { apiInterceptor } from './api.interceptor';
 
 describe('Access', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(withInterceptors([apiInterceptor])), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -20,14 +21,17 @@ describe('Access', () => {
     const fixture = TestBed.createComponent(Access);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('a.google-button')).toBeNull();
-    http.expectOne('/api/auth/me').flush({}, { status: 401, statusText: 'Unauthorized' });
+    const request = http.expectOne('/api/auth/me');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({}, { status: 401, statusText: 'Unauthorized' });
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector<HTMLImageElement>('.logo-desktop img')?.getAttribute('src'))
-      .toContain('assets/access-logo-desktop.png');
+      .toContain('assets/access-logo-display.png');
     expect(element.querySelector<HTMLAnchorElement>('.google-button')?.getAttribute('href'))
       .toBe('/api/auth/google');
     expect(element.querySelector('.google-button svg.google-mark path')).not.toBeNull();
+    expect(element.querySelector('.calendar h2')?.textContent).toContain('Tú decides qué conectar');
     expect(element.querySelector('input[type="password"]')).toBeNull();
     expect(element.querySelector('.notice')?.textContent).toBe('');
   });

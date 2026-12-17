@@ -157,11 +157,38 @@ describe('Orders', () => {
     const date = element.querySelector<HTMLInputElement>('#order-delivery')!;
     date.value = '2026-11-18T15:00';
     date.dispatchEvent(new Event('input'));
+    const quantity = element.querySelector<HTMLInputElement>('#order-quantity')!;
+    quantity.value = '0';
+    quantity.dispatchEvent(new Event('input'));
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    expect(quantity.getAttribute('aria-invalid')).toBe('true');
+    http.expectNone((request) => request.method === 'POST' && request.url.endsWith('/orders'));
+    quantity.value = '1.5';
+    quantity.dispatchEvent(new Event('input'));
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    expect(quantity.getAttribute('aria-invalid')).toBe('true');
+    const price = element.querySelector<HTMLInputElement>('#order-price')!;
+    price.value = '999999999.99';
+    price.dispatchEvent(new Event('input'));
+    quantity.value = '2';
+    quantity.dispatchEvent(new Event('input'));
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    expect(element.textContent).toContain('El subtotal supera el máximo permitido');
+    http.expectNone((request) => request.method === 'POST' && request.url.endsWith('/orders'));
+    price.value = '16000.10';
+    price.dispatchEvent(new Event('input'));
+    quantity.value = '3';
+    quantity.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(element.querySelector('.summary')?.textContent).toContain('48,000.30');
     element.querySelector('form')!.dispatchEvent(new Event('submit'));
     const create = http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/orders'));
     expect(create.request.body).toEqual({
       requestId: expect.any(String),
-      customerId: customer.id, catalogId: item.id, catalogRevision: 1, subtotalCents: 1600010,
+      customerId: customer.id, catalogId: item.id, catalogRevision: 1, quantity: 3, subtotalCents: 4800030,
       expectedTaxBasisPoints: null, measurementIds: ['version-id'],
       deliveryLocal: '2026-11-18T15:00', responsibleId: null,
     });
@@ -175,7 +202,7 @@ describe('Orders', () => {
     retry.flush({ id: 'order-id', number: 1 });
     http.expectOne((request) => request.url.endsWith('/orders/order-id')).flush({
       id: 'order-id', number: 1, customerName: customer.name, catalogName: item.name, status: 'received',
-      subtotalCents: 1600010, taxCents: null, taxBasisPoints: null, instructions: '', taxTreatment: 'taxable',
+      quantity: 3, subtotalCents: 4800030, taxCents: null, taxBasisPoints: null, instructions: '', taxTreatment: 'taxable',
       deliveryLocal: '2026-11-18T15:00', measurementSnapshots: [], responsibleName: null, createdBy: 'Test',
       createdAt: '2026-11-17T03:30:00Z', history: [], historyHasMore: false,
     });
@@ -186,6 +213,7 @@ describe('Orders', () => {
       .flush({ totalCents: null, paidCents: 0, payments: [] });
     fixture.detectChanges();
     expect(element.textContent).toContain('Orden #OT-0001');
+    expect(element.querySelector('.summary')?.textContent).toContain('Cantidad3');
     expect(element.textContent).toContain('Orden creada sin cálculo de ITBIS');
     expect(element.querySelector('app-order-production-status [aria-current="step"]')?.textContent).toContain('Recibida');
     expect(element.querySelectorAll('app-order-production-status [aria-current="step"]')).toHaveLength(1);

@@ -7,6 +7,7 @@ import { EMPTY, Subject, catchError, expand, forkJoin, map, reduce, switchMap } 
 import { AuthService, MembershipRole } from '../auth/auth.service';
 import { Shell } from '../shell/shell';
 import { initialPage, Pagination, type PageInfo, type PageRequest } from '../shared/pagination';
+import { apiUrl } from '../api.interceptor';
 
 enum PaymentKind { Payment = 'payment', Refund = 'refund' }
 enum PaymentMethod { Cash = 'cash', Transfer = 'transfer', Card = 'card', Other = 'other' }
@@ -355,7 +356,7 @@ export class Payments {
   protected money(cents: number): string { return this.formatter.format(cents / 100); }
   protected orderNumber(number: number): string { return `OT-${String(number).padStart(4, '0')}`; }
   protected invoiceNumber(number: number): string { return `FA-${String(number).padStart(6, '0')}`; }
-  protected receiptUrl(paymentId: string): string { return `${this.base}/payments/${paymentId}/ticket`; }
+  protected receiptUrl(paymentId: string): string { return apiUrl(`${this.base}/payments/${paymentId}/ticket`); }
   protected manualKey(id: string): string { return `${manualInvoicePrefix}${id}`; }
   protected isManualSelected(): boolean { return this.form.controls.documentKey.value.startsWith(manualInvoicePrefix); }
   protected methodLabel(method: PaymentMethod): string {

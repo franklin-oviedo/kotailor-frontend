@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthenticationError, AuthService } from '../auth/auth.service';
 import { PortalHeader } from './portal-header';
+import { apiUrl } from '../api.interceptor';
 
 @Component({
   selector: 'app-portal-access',
@@ -17,7 +18,7 @@ import { PortalHeader } from './portal-header';
         @if (loading()) {
           <p role="status">Comprobando sesión…</p>
         } @else {
-          <a class="google" href="/api/auth/google/client">Continuar con Google</a>
+          <a class="google" [href]="googleLoginUrl">Continuar con Google</a>
         }
         <p class="password">Sin contraseñas adicionales.</p>
         <div class="scope">
@@ -35,6 +36,7 @@ import { PortalHeader } from './portal-header';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PortalAccess {
+  protected readonly googleLoginUrl = apiUrl('/api/auth/google/client');
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);

@@ -6,6 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService, MembershipRole } from '../auth/auth.service';
 import { Shell } from '../shell/shell';
+import { apiUrl } from '../api.interceptor';
 import { OrderPayments } from '../orders/order-payments';
 import { orderNumber } from '../orders/order-display';
 import { TAX_RATE_PATTERN } from '../orders/tax-rate';
@@ -92,6 +93,8 @@ export class Invoices {
   }));
   protected readonly customers = signal<Customer[]>([]);
   protected readonly orders = signal<Order[]>([]);
+  protected readonly orderSearch = new FormControl('', { nonNullable: true });
+  protected readonly orderHasMore = signal(false);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly uncertain = signal(false);
@@ -451,10 +454,10 @@ export class Invoices {
   }
   protected changePage(page: PageRequest): void { this.page = page; this.loadList(); }
   protected pdfUrl(invoice: Invoice, preview = false): string {
-    return `${this.baseUrl}/invoices/${invoice.id}/pdf${preview ? '?preview=true' : ''}`;
+    return apiUrl(`${this.baseUrl}/invoices/${invoice.id}/pdf${preview ? '?preview=true' : ''}`);
   }
   protected ticketUrl(invoice: Invoice): string {
-    return `${this.baseUrl}/invoices/${invoice.id}/ticket`;
+    return apiUrl(`${this.baseUrl}/invoices/${invoice.id}/ticket`);
   }
   protected readonly trackLine = (index: number) => index;
 
@@ -480,12 +483,24 @@ export class Invoices {
     this.loading.set(true); this.error.set('');
     forkJoin({
       customers: this.http.get<{ customers: Customer[] }>(`${this.baseUrl}/customers`),
-      orders: this.http.get<{ orders: Order[] }>(`${this.baseUrl}/orders`),
+      orders: this.http.get<{ orders: Order[]; hasMore: boolean }>(`${this.baseUrl}/orders`, { params: { invoiceEligible: 'true' } }),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ customers, orders }) => {
-        this.customers.set(customers.customers); this.orders.set(orders.orders); this.loading.set(false);
+        this.customers.set(customers.customers); this.orders.set(orders.orders);
+        this.orderHasMore.set(orders.hasMore); this.loading.set(false);
       },
       error: () => { this.loading.set(false); this.error.set('No pudimos cargar clientes y órdenes.'); },
+    });
+  }
+  protected searchOrders(): void {
+    if (this.loading() || this.saving()) return;
+    this.loading.set(true); this.error.set('');
+    this.form.controls.orderId.setValue('');
+    this.http.get<{ orders: Order[]; hasMore: boolean }>(`${this.baseUrl}/orders`, {
+      params: { invoiceEligible: 'true', search: this.orderSearch.value },
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (result) => { this.orders.set(result.orders); this.orderHasMore.set(result.hasMore); this.loading.set(false); },
+      error: () => { this.orders.set([]); this.orderHasMore.set(false); this.loading.set(false); this.error.set('No pudimos buscar las órdenes. Inténtalo de nuevo.'); },
     });
   }
   private action(url: string, body: unknown, success: string, conflictMessage?: string): void {
@@ -504,7 +519,11 @@ export class Invoices {
   }
   private handleSaveError(error: HttpErrorResponse, fallback: string): void {
     this.saving.set(false);
-    this.error.set(this.taxModeError(error) ?? (error.status === 409 ? 'El borrador cambió o el número de solicitud ya fue utilizado. Actualiza la factura.' : fallback));
+    this.error.set(this.taxModeError(error) ?? (
+      error.status === 409 && error.error?.message === 'Order is already paid or has no balance'
+        ? 'La orden ya no tiene saldo pendiente. Vuelve a abrir la creación de facturas para actualizar la lista.'
+        : error.status === 409 ? 'El borrador cambió o el número de solicitud ya fue utilizado. Actualiza la factura.' : fallback
+    ));
   }
   private taxModeError(error: HttpErrorResponse): string | null {
     return error.status === 409 && error.error?.message === 'Workshop does not allow invoices without ITBIS'
@@ -513,6 +532,7 @@ export class Invoices {
   }
   private resetForm(): void {
     this.detail.set(null); this.error.set(''); this.notice.set(''); this.pendingRequest = null;
+    this.orderSearch.reset(''); this.orderHasMore.set(false); this.orders.set([]);
     this.uncertain.set(false);
     this.source.setValue('manual');
     this.taxMode.setValue(InvoiceTaxMode.WithTax);

@@ -19,7 +19,7 @@
           <span>Referencia {{ entry.reference || entry.id.slice(-6) }}@if (entry.originalPaymentId) { · Cobro original {{ entry.originalPaymentId.slice(-6) }} }</span>
           <span>{{ methodLabel(entry.method) }} · {{ date(entry.createdAt) }} · {{ entry.createdBy }}</span>
           @if (entry.reason) { <span>Motivo: {{ entry.reason }}</span> }
-          <a class="link" [href]="receiptUrl(entry.id)" target="_blank" rel="noopener">Imprimir recibo</a>
+          <a class="receipt-button" [href]="receiptUrl(entry.id)" target="_blank" rel="noopener">Imprimir recibo</a>
         </li>
       }
     </ul>

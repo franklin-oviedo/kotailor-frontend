@@ -46,23 +46,23 @@
       <div class="lookup">
         <label for="customer-filter">Buscar cliente</label>
         <input id="customer-filter" type="search" [formControl]="customerSearch" maxlength="120" placeholder="Nombre, teléfono o documento" />
-        <label for="item-filter">Buscar prenda o servicio</label>
-        <input id="item-filter" type="search" [formControl]="itemSearch" maxlength="120" placeholder="Nombre de la prenda" />
+        <label for="item-filter">Buscar servicio</label>
+        <input id="item-filter" type="search" [formControl]="itemSearch" maxlength="120" placeholder="Nombre del servicio" />
         <button class="secondary" type="button" [disabled]="lookupLoading()" (click)="searchChoices()">Buscar</button>
       </div>
-      @if (lookupLoading()) { <p role="status">Cargando clientes y prendas…</p> }
+      @if (lookupLoading()) { <p role="status">Cargando clientes y servicios…</p> }
       <label for="order-customer">01 · Cliente *</label>
       <select #customer id="order-customer" formControlName="customerId" required (change)="chooseCustomer(customer.value)">
         <option value="">Selecciona un cliente</option>
         @for (option of customers(); track option.id) { <option [value]="option.id">{{ option.name }} · {{ option.phone }}</option> }
       </select>
       @if (customerHasMore()) { <p class="help">Hay más clientes. Utiliza la búsqueda para encontrarlos.</p> }
-      <label for="order-item">02 · Prenda o servicio *</label>
+      <label for="order-item">02 · Servicio *</label>
       <select #item id="order-item" formControlName="catalogId" required (change)="chooseItem(item.value)">
-        <option value="">Selecciona una prenda o servicio</option>
+        <option value="">Selecciona un servicio</option>
         @for (option of items(); track option.id) { <option [value]="option.id">{{ option.name }}</option> }
       </select>
-      @if (itemHasMore()) { <p class="help">Hay más prendas. Utiliza la búsqueda para encontrarlas.</p> }
+      @if (itemHasMore()) { <p class="help">Hay más servicios. Utiliza la búsqueda para encontrarlos.</p> }
       @if (selectedItem()?.instructions) { <p class="info">{{ selectedItem()!.instructions }}</p> }
       @if (measurementLoading()) { <p role="status">Cargando versiones de medidas…</p> }
       @for (group of versions(); track group.garment) {
@@ -74,9 +74,13 @@
         @if (!group.versions.length) { <p class="error">El cliente no tiene medidas verificadas para esta prenda. <a [routerLink]="['/clientes', form.controls.customerId.value]">Ir a su ficha</a></p> }
         @if (group.hasMore) { <p class="help">Se muestran las 20 versiones más recientes.</p> }
       }
-      <label for="order-price">Precio sin impuestos (DOP) *</label>
+      <label for="order-price">Precio por unidad sin impuestos (DOP) *</label>
       <input id="order-price" formControlName="price" inputmode="decimal" required aria-describedby="price-help" />
-      <p class="help" id="price-help">Puedes ajustar el precio base. Usa un punto para los decimales.</p>
+      <p class="help" id="price-help">Puedes ajustar el precio por unidad. Usa un punto para los decimales.</p>
+      <label for="order-quantity">Cantidad de unidades *</label>
+      <input id="order-quantity" formControlName="quantity" inputmode="numeric" required aria-describedby="quantity-help"
+        [attr.aria-invalid]="form.controls.quantity.touched && form.controls.quantity.invalid ? 'true' : null" />
+      <p class="help" id="quantity-help">Indica un número entero entre 1 y 1,000,000.</p>
       <label for="order-delivery">03 · Fecha y hora de entrega *</label>
       <input id="order-delivery" formControlName="deliveryLocal" type="datetime-local" required aria-describedby="delivery-help" />
       <p class="help" id="delivery-help">Hora de República Dominicana (America/Santo_Domingo).</p>
@@ -101,7 +105,6 @@
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       <button class="primary full" type="submit" [disabled]="saving() || lookupLoading() || measurementLoading() || !settings()">{{ saving() ? 'Creando…' : 'Crear orden' }}</button>
       <button class="secondary full" type="button" [disabled]="saving()" (click)="back()">Cancelar</button>
-      <p class="help">No emite automáticamente una factura fiscal.</p>
     </form>
   } @else if (view() === views.Tax) {
     <h1 #heading tabindex="-1">Configuración de ITBIS</h1>
@@ -131,7 +134,7 @@
     <section class="detail-grid">
       <div class="detail-main">
         <section class="panel">
-          <h2>Prendas de esta orden</h2>
+          <h2>Servicio de esta orden</h2>
           <div class="detail-garment">
             <h3>01 · {{ order.catalogName }}</h3>
             @if (order.instructions) { <p>{{ order.instructions }}</p> }
@@ -157,17 +160,15 @@
         </section>
       </div>
       <section class="panel summary"><h2>Resumen de la orden</h2>
-        <dl><div><dt>Subtotal</dt><dd>{{ money(order.subtotalCents) }}</dd></div>
+        <dl><div><dt>Cantidad</dt><dd>{{ order.quantity }}</dd></div>
+          <div><dt>Precio por unidad</dt><dd>{{ money(order.subtotalCents / order.quantity) }}</dd></div>
+          <div><dt>Subtotal</dt><dd>{{ money(order.subtotalCents) }}</dd></div>
           <div><dt>ITBIS</dt><dd>{{ order.taxCents === null ? 'Sin calcular' : money(order.taxCents) }}</dd></div>
           <div class="total"><dt>Total</dt><dd>{{ order.taxCents === null ? 'Sin calcular' : money(order.subtotalCents + order.taxCents) }}</dd></div>
         </dl>
         @if (order.taxCents === null) {
           <p class="warning">Orden creada sin cálculo de ITBIS: la tasa no estaba configurada. Guardar la tasa no modifica esta orden hasta que se aplique el ajuste por lote.</p>
-          @if (workshop.role === roles.Owner) {
-            <a class="text-button" routerLink="/configuracion-fiscal">Ir a Configuración fiscal</a>
-          }
         }
-        <p class="help">El cálculo de ITBIS no emite un comprobante fiscal (NCF/e-CF).</p>
       </section>
       @if (workshop.role === roles.Owner || workshop.role === roles.Manager) {
         <app-order-payments [workshopId]="workshop.id" [orderId]="order.id" />

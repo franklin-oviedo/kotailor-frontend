@@ -16,3 +16,6 @@ input, select { box-sizing: border-box; width: 100%; min-height: 46px; padding: 
 button { min-height: 48px; margin-top: 16px; padding: 0 20px; border: 1px solid #005d74; border-radius: 6px; background: #005d74; color: white; cursor: pointer; font-weight: 600; }
 button:disabled { opacity: .6; }
 .link { min-height: 0; margin: 0; padding: 4px; border: 0; background: transparent; color: #005d74; text-decoration: underline; }
+.receipt-button { display: inline-flex; width: fit-content; min-height: 40px; align-items: center; margin-top: 4px; padding: 0 12px; border: 1px solid #005d74; border-radius: 6px; background: white; color: #005d74; font-size: 13px; font-weight: 600; text-decoration: none; }
+.receipt-button:hover { background: #e7f5f6; }
+.receipt-button:focus-visible { outline: 3px solid #005d74; outline-offset: 2px; }

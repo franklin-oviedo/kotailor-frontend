@@ -32,22 +32,22 @@ describe('Fiscal settings', () => {
     });
   }
 
-  it('opens the actual route from the sidebar and saves ITBIS without overwriting the profile', async () => {
+  it('hides fiscal settings navigation while keeping the route available to owners', async () => {
     setup(MembershipRole.Owner);
     const harness = await RouterTestingHarness.create('/');
-    const fiscalLink = '.sidebar a[href="/configuracion-fiscal"]';
+    const shell = harness.routeNativeElement!;
+    expect(shell.querySelector('.sidebar a[href="/configuracion-fiscal"]')).toBeNull();
+    shell.querySelector<HTMLButtonElement>('.mobile-navigation button')!.click();
+    harness.detectChanges();
+    expect(shell.querySelector('.mobile-more a[href="/configuracion-fiscal"]')).toBeNull();
     const opened = firstValueFrom(TestBed.inject(Router).events.pipe(filter((event) => event instanceof NavigationEnd)));
-    harness.routeNativeElement!.querySelector<HTMLAnchorElement>(fiscalLink)!.click();
+    void TestBed.inject(Router).navigateByUrl('/configuracion-fiscal');
     await opened;
     await harness.fixture.whenStable();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne({ method: 'GET', url: `${baseUrl}/billing-profile` }).flush(profile);
     harness.detectChanges();
     const page = harness.routeNativeElement!;
-    expect(page.querySelector(fiscalLink)?.getAttribute('aria-current')).toBe('page');
-    page.querySelector<HTMLButtonElement>('.mobile-navigation button')!.click();
-    harness.detectChanges();
-    expect(page.querySelector('.mobile-more a[href="/configuracion-fiscal"]')?.textContent?.trim()).toBe('Configuración fiscal');
     const input = page.querySelector<HTMLInputElement>('#billing-tax-rate')!;
     expect(input.value).toBe('18.00');
     function submitRate(value: string) {
@@ -240,6 +240,50 @@ describe('Invoices', () => {
 
   afterEach(() => http.verify());
 
+  it('shows eligible orders and explains when one is paid before invoicing', () => {
+    const fixture = TestBed.createComponent(Invoices);
+    fixture.detectChanges();
+    http.expectOne(`${baseUrl}/invoices?search=&page=1&pageSize=10`).flush({ invoices: [] });
+    const element = fixture.nativeElement as HTMLElement;
+    [...element.querySelectorAll('button')].find((button) => button.textContent?.includes('Nueva factura'))!.click();
+    fixture.detectChanges();
+    http.expectOne(`${baseUrl}/customers`).flush({ customers: [] });
+    const orders = http.expectOne((request) => request.url === `${baseUrl}/orders`);
+    expect(orders.request.params.get('invoiceEligible')).toBe('true');
+    const order = { id: 'order', number: 1, customerName: 'Cliente', catalogName: 'Servicio',
+      subtotalCents: 10000, taxCents: 0, taxTreatment: 'exempt', taxBasisPoints: 0 };
+    orders.flush({ orders: [order], hasMore: true });
+    http.expectOne(`${baseUrl}/billing-profile`).flush({
+      legalName: null, tradeName: null, rnc: null, fiscalAddress: null, phone: null, email: null,
+      hasLogo: false, logoMimeType: null, workshopName: 'Test workshop', itbisBasisPoints: null, allowInvoicesWithoutTax: false,
+    });
+    fixture.detectChanges();
+    const source = element.querySelector<HTMLSelectElement>('#invoice-source')!;
+    source.value = 'order';
+    source.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Hay más órdenes');
+    const search = element.querySelector<HTMLInputElement>('#invoice-order-search')!;
+    search.value = 'OT-0001';
+    search.dispatchEvent(new Event('input'));
+    [...element.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Buscar')!.click();
+    const searchRequest = http.expectOne((request) => request.url === `${baseUrl}/orders`);
+    expect(searchRequest.request.params.get('invoiceEligible')).toBe('true');
+    expect(searchRequest.request.params.get('search')).toBe('OT-0001');
+    searchRequest.flush({ orders: [order], hasMore: false });
+    fixture.detectChanges();
+    const select = element.querySelector<HTMLSelectElement>('#invoice-order')!;
+    expect(select.textContent).toContain('OT-0001');
+    select.value = 'order';
+    select.dispatchEvent(new Event('change'));
+    element.querySelector('.invoice-form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    const create = http.expectOne({ method: 'POST', url: `${baseUrl}/invoices` });
+    create.flush({ message: 'Order is already paid or has no balance' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('La orden ya no tiene saldo pendiente');
+    fixture.destroy();
+  });
+
   it('retries an uncertain invoice creation with the same request ID and blocks changed data', () => {
     const fixture = TestBed.createComponent(Invoices);
     fixture.detectChanges();
@@ -252,7 +296,9 @@ describe('Invoices', () => {
     createButton!.click();
     fixture.detectChanges();
     http.expectOne(`${baseUrl}/customers`).flush({ customers: [{ id: 'customer', name: 'Client', phone: '8095550100' }] });
-    http.expectOne(`${baseUrl}/orders`).flush({ orders: [] });
+    const orders = http.expectOne((request) => request.url === `${baseUrl}/orders`);
+    expect(orders.request.params.get('invoiceEligible')).toBe('true');
+    orders.flush({ orders: [] });
     http.expectOne(`${baseUrl}/billing-profile`).flush({
       legalName: null, tradeName: null, rnc: null, fiscalAddress: null, phone: null, email: null,
       hasLogo: false, logoMimeType: null, workshopName: 'Test workshop', itbisBasisPoints: null, allowInvoicesWithoutTax: true,
@@ -339,6 +385,7 @@ describe('Invoices', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.invoice-row .status')?.textContent).toBe('Pago parcial');
+    expect(element.textContent).not.toContain('DGII');
     expect(element.querySelector('.invoice-row')?.textContent).toContain('FA-000001');
     expect(element.querySelector('.invoice-row')?.textContent).toContain('Orden OT-0123');
     const search = element.querySelector<HTMLInputElement>('#invoice-search')!;
@@ -355,6 +402,7 @@ describe('Invoices', () => {
     expect(element.querySelector('.invoice-card .status')?.textContent).toBe('Pago parcial');
     expect(element.querySelector('.invoice-card .warning')?.textContent).toContain('Razón social, RNC');
     expect(element.querySelector('.invoice-card .warning')?.textContent).toContain('no modifica facturas ya emitidas');
+    expect(element.querySelector('.invoice-card')?.textContent).not.toContain('DGII');
     expect(element.querySelector('.invoice-meta')?.textContent).toContain('Orden asociadaOT-0123');
     expect(element.querySelector('.totals')?.textContent).toMatch(/Saldo pendiente.*6,000\.00/);
     http.expectOne(`${baseUrl}/invoices/invoice/payments`).flush({

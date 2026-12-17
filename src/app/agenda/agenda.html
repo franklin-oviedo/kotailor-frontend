@@ -30,6 +30,7 @@
           @for (customer of customers(); track customer.id) { <option [value]="customer.id">{{ customer.name }} · {{ customer.phone }}</option> }
         </select>
         @if (customerHasMore()) { <p class="help">Hay más clientes. Usa la búsqueda para encontrarlos.</p> }
+        @if (customersLoaded() && !customers().length) { <p class="help">No se encontraron clientes para esta búsqueda.</p> }
         <label for="order">Orden vinculada (opcional)</label>
         <select id="order" formControlName="orderId">
           <option value="">Sin orden vinculada</option>
@@ -150,8 +151,9 @@
                 <p>Selecciona el calendario de esta sastrería.</p>
               }
             } @else {
-              <p>Conecta Google Calendar para gestionar los eventos.</p>
+              <p>Conecta Google Calendar para seleccionar el calendario de la sastrería.</p>
             }
+            <p class="help">La sincronización de citas está desactivada actualmente.</p>
           }
           <a routerLink="/agenda/calendar">Gestionar conexión →</a>
         </section>

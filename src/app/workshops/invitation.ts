@@ -6,6 +6,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, Observable, of, switchMap } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
+import { apiUrl } from '../api.interceptor';
 
 enum InvitationKind { Creator = 'workshop_creator', Member = 'workshop_member', Customer = 'customer' }
 enum CustomerChoice { New = 'new' }
@@ -36,7 +37,7 @@ interface PendingInvitation {
           </div>
         } @else if (!auth.session()) {
           <p class="intro">Continúa con la cuenta de Google del correo al que enviaron la invitación.</p>
-          <div class="actions"><a class="button" href="/api/auth/google">Continuar con Google</a></div>
+          <div class="actions"><a class="button" [href]="googleLoginUrl">Continuar con Google</a></div>
         } @else if (pending(); as invitation) {
           @if (invitation.kind === kinds.Creator) {
             <p class="intro">Te han autorizado a crear tu propia sastrería.</p>
@@ -78,6 +79,7 @@ interface PendingInvitation {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Invitation {
+  protected readonly googleLoginUrl = apiUrl('/api/auth/google');
   protected readonly auth = inject(AuthService);
   protected readonly kinds = InvitationKind;
   protected readonly newChoice = CustomerChoice.New;

@@ -10,8 +10,6 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Landing {
-  protected readonly currentYear = new Date().getFullYear();
-
   protected readonly features = [
     {
       title: 'Clientes y medidas',
@@ -71,11 +69,6 @@ export class Landing {
       title: '¿Google Calendar es obligatorio?',
       answer:
         'No. El acceso utiliza únicamente Google para verificar tu identidad. Conectar un calendario es opcional y requiere una autorización adicional desde la agenda.',
-    },
-    {
-      title: '¿Las facturas son comprobantes fiscales de la DGII?',
-      answer:
-        'No. Son documentos administrativos internos: no generan NCF/e-CF ni sustituyen un comprobante fiscal autorizado. La configuración de ITBIS debe revisarse con tu asesor tributario.',
     },
     {
       title: '¿Qué pasa si cambio los datos de mi sastrería?',

@@ -30,7 +30,7 @@ interface GarmentVersions { garment: string; versions: Version[]; hasMore: boole
 interface Snapshot extends Version { label: string; fields: { key: string; label: string }[]; measurements: Record<string, number> }
 interface Order {
   id: string; number: number; customerName: string; catalogName: string; status: OrderStatus;
-  subtotalCents: number; taxCents: number | null; deliveryLocal: string;
+  quantity: number; subtotalCents: number; taxCents: number | null; deliveryLocal: string;
 }
 interface StatusEvent {
   id: string; previousStatus: OrderStatus; newStatus: OrderStatus; changedBy: string; changedAt: string;
@@ -115,11 +115,19 @@ export class Orders {
     customerId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     catalogId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     price: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\d{1,9}(\.\d{1,2})?$/)] }),
+    quantity: new FormControl('1', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^(?:[1-9]\d{0,5}|1000000)$/)] }),
     deliveryLocal: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     responsibleId: new FormControl('', { nonNullable: true }),
   });
   protected readonly price = signal('');
-  protected readonly subtotal = computed(() => this.parseCents(this.price()));
+  protected readonly quantity = signal('1');
+  protected readonly subtotal = computed(() => {
+    const price = this.parseCents(this.price());
+    const quantity = this.quantity();
+    if (price === null || !/^(?:[1-9]\d{0,5}|1000000)$/.test(quantity)) return null;
+    const total = BigInt(price) * BigInt(quantity);
+    return total <= 99999999999n ? Number(total) : null;
+  });
   protected readonly tax = computed(() => {
     const item = this.selectedItem();
     const subtotal = this.subtotal();
@@ -147,6 +155,7 @@ export class Orders {
       if (response.pagination) this.page = { page: response.pagination.page, pageSize: response.pagination.pageSize };
     });
     this.form.controls.price.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => this.price.set(value));
+    this.form.controls.quantity.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => this.quantity.set(value));
     this.measurementRequests.pipe(
       tap(() => { this.versions.set([]); this.selectedVersions.set({}); this.measurementLoading.set(true); }),
       switchMap(({ customer, item }) => {
@@ -207,7 +216,7 @@ export class Orders {
         this.items.set(catalog.items); this.itemHasMore.set(catalog.hasMore);
         this.templates.set(catalog.measurementCatalog); this.lookupLoading.set(false);
       },
-      error: () => { this.lookupLoading.set(false); this.error.set('No pudimos cargar los clientes y prendas. Inténtalo de nuevo.'); },
+      error: () => { this.lookupLoading.set(false); this.error.set('No pudimos cargar los clientes y servicios. Inténtalo de nuevo.'); },
     });
   }
   protected showCreate(): void {
@@ -309,15 +318,19 @@ export class Orders {
     const item = this.selectedItem();
     const settings = this.settings();
     const value = this.form.getRawValue();
-    const subtotalCents = this.parseCents(value.price);
+    const subtotalCents = this.subtotal();
+    if (subtotalCents === null && this.form.controls.price.valid && this.form.controls.quantity.valid) {
+      this.error.set('El subtotal supera el máximo permitido. Reduce el precio por unidad o la cantidad.');
+      return;
+    }
     if (this.form.invalid || !item || !settings || subtotalCents === null ||
         item.measurementGarments.some((garment) => !this.selectedVersions()[garment])) {
-      this.error.set('Completa los campos obligatorios y selecciona una versión de cada medida requerida.');
+      this.error.set('Completa los campos obligatorios, verifica el precio y la cantidad y selecciona las medidas requeridas.');
       return;
     }
     this.saving.set(true); this.error.set('');
     const payload = {
-      customerId: value.customerId, catalogId: item.id, catalogRevision: item.revision, subtotalCents,
+      customerId: value.customerId, catalogId: item.id, catalogRevision: item.revision, quantity: Number(value.quantity), subtotalCents,
       expectedTaxBasisPoints: item.taxTreatment === TaxTreatment.Exempt ? 0 : settings.itbisBasisPoints,
       measurementIds: item.measurementGarments.map((garment) => this.selectedVersions()[garment]),
       deliveryLocal: value.deliveryLocal, responsibleId: value.responsibleId || null,

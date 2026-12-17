@@ -9,6 +9,7 @@ import { Shell } from '../shell/shell';
 enum CatalogCategory {
   Tailoring = 'tailoring',
   Alteration = 'alteration',
+  Laundry = 'laundry',
 }
 
 enum TaxTreatment {
@@ -96,7 +97,7 @@ export class Catalog {
       switchMap(([search]) => this.http.get<CatalogResponse & { pagination?: PageInfo }>(this.url, { params: { search, ...this.page } }).pipe(
         catchError(() => {
           this.loading.set(false);
-          this.error.set('No pudimos cargar las prendas y servicios. Inténtalo de nuevo.');
+          this.error.set('No pudimos cargar los servicios. Inténtalo de nuevo.');
           return EMPTY;
         }),
       )),
@@ -168,6 +169,10 @@ export class Catalog {
       this.error.set('Revisa el nombre, la categoría, el precio y el tratamiento de ITBIS.');
       return;
     }
+    if (value.category === CatalogCategory.Laundry && this.selectedTemplates().length) {
+      this.error.set('Los servicios de lavandería no requieren medidas. Retira las plantillas seleccionadas.');
+      return;
+    }
     const [whole, fraction = ''] = value.price.split('.');
     const basePriceCents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
     this.error.set('');
@@ -185,15 +190,15 @@ export class Catalog {
       next: () => {
         this.saving.set(false);
         this.cancel();
-        this.success.set(editing ? 'Prenda o servicio actualizado.' : 'Prenda o servicio guardado.');
+        this.success.set(editing ? 'Servicio actualizado.' : 'Servicio guardado.');
         this.reload();
       },
       error: (error: HttpErrorResponse) => {
         this.saving.set(false);
         this.stale.set(error.status === 409);
         this.error.set(error.status === 409
-          ? 'Esta prenda cambió en otra sesión. Cancela para actualizar la lista y vuelve a abrirla para revisar los cambios.'
-          : 'No pudimos guardar la prenda o servicio. Verifica los datos e inténtalo de nuevo.');
+          ? 'Este servicio cambió en otra sesión. Cancela para actualizar la lista y vuelve a abrirlo para revisar los cambios.'
+          : 'No pudimos guardar el servicio. Verifica los datos e inténtalo de nuevo.');
       },
     });
   }

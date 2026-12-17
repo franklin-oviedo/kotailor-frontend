@@ -5,6 +5,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { EMPTY, Subject, catchError, switchMap, tap } from 'rxjs';
 import { initialPage, Pagination, type PageRequest } from '../shared/pagination';
 import type { InvoiceCollection } from '../shared/invoice-status';
+import { apiUrl } from '../api.interceptor';
 
 enum Kind { Payment = 'payment', Refund = 'refund' }
 enum Method { Cash = 'cash', Transfer = 'transfer', Card = 'card', Other = 'other' }
@@ -84,7 +85,7 @@ export class OrderPayments {
 
   protected refresh(): void { this.requests.next(this.url()); }
   protected receiptUrl(paymentId: string): string {
-    return `/api/workshops/${this.workshopId()}/payments/${paymentId}/ticket`;
+    return apiUrl(`/api/workshops/${this.workshopId()}/payments/${paymentId}/ticket`);
   }
 
   protected save(): void {

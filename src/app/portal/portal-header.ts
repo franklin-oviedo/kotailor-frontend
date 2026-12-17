@@ -8,7 +8,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   template: `
     <header class="header">
       <div class="header-inner">
-        <div class="logo"><img ngSrc="assets/access-logo-desktop.png" width="2172" height="724" alt="Logo institucional" priority /></div>
+        <div class="logo"><img ngSrc="assets/access-logo-display.png" width="720" height="240" alt="Logo institucional" priority /></div>
         <div class="brand" [class.logged-in]="!access()"><span>Portal del cliente</span></div>
         @if (access()) {
           <a class="workshop-access" routerLink="/acceso">← Acceso de la sastrería</a>

@@ -32,14 +32,14 @@
   <section class="authentication" aria-label="Acceso">
     <header class="mobile-header">
       <a class="logo logo-mobile" routerLink="/" aria-label="Ir a la página de inicio">
-        <img ngSrc="assets/access-logo-desktop.png" width="2172" height="724" alt="Logo institucional" priority />
+        <img ngSrc="assets/access-logo-display.png" width="720" height="240" alt="Logo institucional" priority />
       </a>
       <a class="help-header" routerLink="/ayuda">Ayuda</a>
     </header>
 
     <div class="authentication-content">
       <a class="logo logo-desktop" routerLink="/" aria-label="Ir a la página de inicio">
-        <img ngSrc="assets/access-logo-desktop.png" width="2172" height="724" alt="Logo institucional" priority />
+        <img ngSrc="assets/access-logo-display.png" width="720" height="240" alt="Logo institucional" priority />
       </a>
       <h2 class="desktop-title">Bienvenido</h2>
       <h1 class="mobile-title">Tu sastrería,<br />en un solo lugar.</h1>
@@ -54,7 +54,7 @@
           {{ loggingOut() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
         </button>
       } @else {
-        <a class="google-button" href="/api/auth/google">
+        <a class="google-button" [href]="googleLoginUrl">
           <svg class="google-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
             <path fill="#4285F4" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
             <path fill="#34A853" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.91c-.58 2.96-2.27 5.48-4.78 7.18l7.73 6.01c4.51-4.18 7.12-10.34 7.12-17.66z" />
@@ -71,7 +71,7 @@
       </p>
 
       <div class="calendar">
-        <h3>Tú decides qué conectar</h3>
+        <h2>Tú decides qué conectar</h2>
         <p class="calendar-desktop">Google Calendar se autoriza por separado desde la agenda.<br />No es necesario para iniciar sesión.</p>
         <p class="calendar-mobile">Google Calendar se autoriza por separado.<br />No es necesario para iniciar sesión.</p>
       </div>

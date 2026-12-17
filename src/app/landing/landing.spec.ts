@@ -22,6 +22,9 @@ describe('Public landing and access navigation', () => {
     const harness = await RouterTestingHarness.create('/');
     const page = harness.routeNativeElement!;
     expect(page.querySelector('h1')?.textContent).toContain('Cada puntada');
+    const companyLink = page.querySelector<HTMLAnchorElement>('.site-footer a[href="https://kolectiv.com.do"]');
+    expect(companyLink?.textContent).toBe('KOLECTIV');
+    expect(page.querySelector('.site-footer')?.textContent).toContain('KOTAILOR © 2026');
     http.expectNone('/api/auth/me');
     const access = page.querySelector<HTMLAnchorElement>('.hero a[href="/acceso"]')!;
     const navigation = firstValueFrom(

@@ -39,6 +39,76 @@ describe('Agenda', () => {
     http.expectOne(`${base}/calendar`).flush({ connected: false, email: null });
   }
 
+  it('clears a previous customer search when reopening the appointment form', () => {
+    const fixture = TestBed.createComponent(Agenda);
+    fixture.detectChanges();
+    flushSupplementalData();
+    http.expectOne((request) => request.url === `${base}/appointments`).flush({ appointments: [], hasMore: false });
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const open = () => element.querySelector<HTMLButtonElement>('.week-actions .primary')!.click();
+    open();
+    http.expectOne((request) => request.url === `${base}/customers`).flush({ customers: [], hasMore: false });
+    http.expectOne(`${base}/order-settings`).flush({ members: [] });
+    fixture.detectChanges();
+    const search = element.querySelector<HTMLInputElement>('#customer-search')!;
+    search.value = 'Nombre anterior'; search.dispatchEvent(new Event('input'));
+    element.querySelector<HTMLButtonElement>('.search-row button')!.click();
+    expect(http.expectOne((request) => request.url === `${base}/customers`)
+      .request.params.get('search')).toBe('Nombre anterior');
+    http.expectOne(`${base}/order-settings`).flush({ members: [] });
+    element.querySelector<HTMLButtonElement>('.form-actions .secondary')!.click();
+    fixture.detectChanges();
+    open();
+    const customers = http.expectOne((request) => request.url === `${base}/customers`);
+    expect(customers.request.params.get('search')).toBe('');
+    customers.flush({ customers: [{ id: 'customer', name: 'Cliente', phone: '8090000000' }], hasMore: false });
+    http.expectOne(`${base}/order-settings`).flush({ members: [] });
+    fixture.detectChanges();
+    expect(element.querySelector('#customer')?.textContent).toContain('Cliente');
+    fixture.destroy();
+  });
+
+  it('shows customers even if loading responsible members fails', () => {
+    const fixture = TestBed.createComponent(Agenda);
+    fixture.detectChanges();
+    flushSupplementalData();
+    http.expectOne((request) => request.url === `${base}/appointments`).flush({ appointments: [], hasMore: false });
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('La sincronización de citas está desactivada actualmente');
+    element.querySelector<HTMLButtonElement>('.week-actions .primary')!.click();
+    http.expectOne((request) => request.url === `${base}/customers`)
+      .flush({ customers: [{ id: 'customer', name: 'Cliente', phone: '8090000000' }], hasMore: false });
+    http.expectOne(`${base}/order-settings`).flush({}, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(element.querySelector('#customer')?.textContent).toContain('Cliente');
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('No pudimos cargar los responsables');
+    fixture.destroy();
+  });
+
+  it('distinguishes a customer loading error from an empty search and allows retry', () => {
+    const fixture = TestBed.createComponent(Agenda);
+    fixture.detectChanges();
+    flushSupplementalData();
+    http.expectOne((request) => request.url === `${base}/appointments`).flush({ appointments: [], hasMore: false });
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.week-actions .primary')!.click();
+    http.expectOne((request) => request.url === `${base}/customers`)
+      .flush({}, { status: 503, statusText: 'Unavailable' });
+    http.expectOne(`${base}/order-settings`).flush({ members: [{ id: 'member', name: 'Responsable' }] });
+    fixture.detectChanges();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('No pudimos cargar los clientes');
+    expect(element.textContent).not.toContain('No se encontraron clientes');
+    element.querySelector<HTMLButtonElement>('.search-row button')!.click();
+    http.expectOne((request) => request.url === `${base}/customers`).flush({ customers: [], hasMore: false });
+    http.expectOne(`${base}/order-settings`).flush({ members: [{ id: 'member', name: 'Responsable' }] });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('No se encontraron clientes');
+    fixture.destroy();
+  });
+
   it('creates an appointment in Dominican time and preserves its idempotency key on retry', () => {
     const fixture = TestBed.createComponent(Agenda);
     fixture.detectChanges();

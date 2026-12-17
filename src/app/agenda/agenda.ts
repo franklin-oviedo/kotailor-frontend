@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { EMPTY, Subject, catchError, forkJoin, switchMap, tap } from 'rxjs';
+import { EMPTY, Subject, Subscription, catchError, forkJoin, of, switchMap, tap } from 'rxjs';
 import { AuthService, MembershipRole } from '../auth/auth.service';
 import { OrderStatus, orderNumber, orderStatusLabel } from '../orders/order-display';
 import { Shell } from '../shell/shell';
@@ -79,6 +79,7 @@ export class Agenda {
   private readonly requests = new Subject<{ from: string; to: string }>();
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private pendingRequest: { fingerprint: string; id: string } | null = null;
+  private lookupRequest: Subscription | null = null;
   protected readonly workshop = this.auth.currentWorkshop();
   protected readonly canManage = this.workshop?.role === MembershipRole.Owner || this.workshop?.role === MembershipRole.Manager;
   protected readonly selectedDate = signal(localDate(new Date()));
@@ -124,6 +125,7 @@ export class Agenda {
   protected readonly orderStatus = orderStatusLabel;
   protected readonly customers = signal<Customer[]>([]);
   protected readonly customerHasMore = signal(false);
+  protected readonly customersLoaded = signal(false);
   protected readonly members = signal<Member[]>([]);
   protected readonly orders = signal<Order[]>([]);
   protected readonly orderHasMore = signal(false);
@@ -260,12 +262,15 @@ export class Agenda {
   protected openCreate(): void {
     this.error.set(''); this.notice.set(''); this.editing.set(null); this.formOpen.set(true); this.cancelId.set(null);
     this.pendingRequest = null;
+    this.search.reset(''); this.customers.set([]); this.customersLoaded.set(false);
+    this.orders.set([]); this.orderHasMore.set(false);
     this.form.reset({ customerId: '', orderId: '', kind: AppointmentKind.Fitting, date: this.selectedDate(), time: '10:00', duration: 30, responsibleId: '' });
     this.loadLookups(); this.focusHeading();
   }
 
   protected openEdit(item: Appointment): void {
     this.error.set(''); this.notice.set(''); this.editing.set(item); this.formOpen.set(true); this.cancelId.set(null);
+    this.search.reset('');
     this.form.reset({
       customerId: item.customerId, orderId: '', kind: item.kind, date: localDate(new Date(item.startsAt)),
       time: localTime(new Date(item.startsAt)), duration: (Date.parse(item.endsAt) - Date.parse(item.startsAt)) / 60000,
@@ -277,15 +282,28 @@ export class Agenda {
   protected loadLookups(): void {
     if (this.lookupLoading()) return;
     this.lookupLoading.set(true); this.error.set('');
-    forkJoin({
-      customers: this.http.get<CustomerList>(`${this.base}/customers`, { params: { search: this.search.value } }),
-      settings: this.http.get<{ members: Member[] }>(`${this.base}/order-settings`),
+    this.customersLoaded.set(false);
+    this.lookupRequest = forkJoin({
+      customers: this.http.get<CustomerList>(`${this.base}/customers`, { params: { search: this.search.value } })
+        .pipe(catchError(() => of(null))),
+      settings: this.http.get<{ members: Member[] }>(`${this.base}/order-settings`)
+        .pipe(catchError(() => of(null))),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ customers, settings }) => {
-        this.customers.set(customers.customers); this.customerHasMore.set(customers.hasMore);
-        this.members.set(settings.members); this.lookupLoading.set(false);
+        this.customers.set(customers?.customers ?? []); this.customerHasMore.set(customers?.hasMore ?? false);
+        this.customersLoaded.set(customers !== null);
+        this.members.set(settings?.members ?? []); this.lookupLoading.set(false);
+        if (!this.editing() && !this.customers().some((customer) => customer.id === this.form.controls.customerId.value)) {
+          this.form.controls.customerId.setValue('');
+          this.form.controls.orderId.setValue('');
+          this.orders.set([]); this.orderHasMore.set(false);
+        }
+        if (!customers || !settings) {
+          this.error.set(!customers && !settings ? 'No pudimos cargar clientes ni responsables. Comprueba la conexión e inténtalo de nuevo.'
+            : !customers ? 'No pudimos cargar los clientes. Comprueba la conexión e inténtalo de nuevo.'
+              : 'No pudimos cargar los responsables. Comprueba la conexión e inténtalo de nuevo.');
+        }
       },
-      error: () => { this.lookupLoading.set(false); this.error.set('No pudimos cargar clientes y responsables. Inténtalo de nuevo.'); },
     });
   }
 
@@ -307,6 +325,7 @@ export class Agenda {
 
   protected closeForm(): void {
     if (this.saving()) return;
+    this.lookupRequest?.unsubscribe(); this.lookupRequest = null; this.lookupLoading.set(false);
     this.formOpen.set(false); this.editing.set(null); this.error.set(''); this.form.markAsPristine(); this.focusHeading();
   }
   canLeave(): boolean {

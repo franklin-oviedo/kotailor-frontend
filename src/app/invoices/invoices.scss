@@ -5,8 +5,7 @@ button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.65}
 :focus-visible{outline:3px solid #005d74;outline-offset:2px}
-.disclaimer,.warning{padding:12px;background:#fff3d4;color:#543900;font-size:12px}
-.disclaimer{margin:0 0 18px;border-left:4px solid #8a5a00}
+.warning{padding:12px;background:#fff3d4;color:#543900;font-size:12px}
 .page-heading,.heading-actions,.detail-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .page-heading{margin-bottom:18px}
 .subtitle,.help{color:#46575b;font-size:13px}
@@ -47,7 +46,6 @@ textarea{min-height:72px;resize:vertical}
 .invoice-card{max-width:950px;margin-top:16px}
 .invoice-card-heading{display:flex;justify-content:space-between;align-items:center}
 .eyebrow{font-size:10px;font-weight:700}
-.fiscal-warning{padding:10px;background:#fff3d4;color:#543900;font-size:12px;font-weight:700;text-align:center}
 .invoice-meta p{display:grid;margin:0;font-size:13px}
 .concepts,.text-block,.totals .grand-total{border-top:1px solid #ccdadd}
 .concept{padding:12px 4px;border-bottom:1px solid #dfe7e8;font-size:13px}
@@ -79,7 +77,6 @@ textarea{min-height:72px;resize:vertical}
 @media print{
  .page-heading,.text-button,.detail-actions,.void-form,.payments-panel,.revisions{display:none!important}
  .invoice-card{max-width:none;margin:0;border:0}
- .fiscal-warning{border:1px solid #000;background:#fff;color:#000}
 }
 .company-image {
   object-fit: contain;

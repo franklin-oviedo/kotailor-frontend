@@ -66,17 +66,17 @@ const documents: Record<DocumentKind, DocumentContent> = {
         ],
       },
       {
-        title: 'Prendas y servicios',
+        title: 'Servicios',
         paragraphs: [
-          'Desde «Prendas» en el menú lateral o «Más» en móvil puedes buscar, crear y editar plantillas para la sastrería. Indica el nombre, categoría, precio base sin impuestos y tratamiento de ITBIS; también puedes seleccionar las plantillas de medidas y escribir instrucciones.',
-          'Si otra persona modifica una plantilla mientras la editas, cancela y vuelve a abrirla para revisar los cambios. La sastrería debe confirmar el tratamiento tributario aplicable. El catálogo no emite comprobantes.',
+          'Desde «Servicios» en el menú lateral o «Más» en móvil puedes buscar, crear y editar servicios. Indica el nombre, categoría, precio base sin impuestos y tratamiento de ITBIS; también puedes seleccionar plantillas de medidas y escribir instrucciones. Los servicios de lavandería no requieren medidas corporales.',
+          'Si otra persona modifica una plantilla mientras la editas, cancela y vuelve a abrirla para revisar los cambios. La sastrería debe confirmar el tratamiento tributario aplicable.',
         ],
       },
       {
         title: 'Órdenes',
         paragraphs: [
           'En «Inicio» puedes consultar las órdenes sin entregar y las entregas pendientes del día, según la hora de República Dominicana. Las próximas entregas se ordenan por fecha acordada e incluyen las vencidas.',
-          'Desde «Órdenes» puedes crear un encargo seleccionando un cliente, una prenda o servicio y una versión verificada para cada plantilla de medidas requerida. Puedes ajustar el precio y seleccionar la fecha y hora de entrega en horario de República Dominicana.',
+          'Desde «Órdenes» puedes crear un encargo seleccionando un cliente, un servicio y una versión verificada para cada plantilla de medidas requerida. Puedes ajustar el precio y seleccionar la fecha y hora de entrega en horario de República Dominicana.',
           'El propietario puede configurar la tasa de ITBIS para nuevas órdenes gravadas. Si no está configurada, se mostrará una advertencia y la orden se guardará sin calcular el impuesto ni el total. La configuración posterior no modifica órdenes anteriores.',
           'La orden conserva una copia de las medidas seleccionadas. Los propietarios y encargados pueden avanzar o retroceder una etapa a la vez desde su ficha; una orden entregada puede volver a «Lista para entregar». Cada cambio se registra en la actividad con su autor y fecha.',
           'Si se informa de un cambio concurrente o no se puede confirmar una actualización, selecciona «Actualizar orden» antes de continuar. Las órdenes creadas no se pueden editar.',
@@ -90,7 +90,6 @@ const documents: Record<DocumentKind, DocumentContent> = {
           'Puedes editar un borrador antes de emitirlo. Al emitirlo queda inmutable; para corregirlo, anúlalo con un motivo y crea otro documento administrativo. No se permite más de una factura vinculada a la misma orden.',
           'La tasa ITBIS configurada por la sastrería se usa para calcular las líneas gravadas. Si falta, el total queda sin calcular y no se puede emitir la factura hasta configurar la tasa o clasificar los conceptos como exentos, según corresponda.',
           'Solo se pueden registrar cobros y devoluciones en facturas emitidas. Estos registros no procesan pagos en línea ni representan una confirmación bancaria. El perfil comercial/fiscal y el logo se administran por el propietario.',
-          'Las facturas y sus PDF son documentos administrativos internos: no son comprobantes fiscales autorizados por DGII, no incluyen NCF/e-CF ni se conectan con DGII. Consulta un profesional tributario sobre el uso adecuado y la clasificación de cada operación.',
         ],
       },
       {
@@ -149,13 +148,6 @@ const documents: Record<DocumentKind, DocumentContent> = {
         paragraphs: [
           'Antes de ofrecer suscripciones deberán publicarse la identidad y RNC del prestador, domicilio, contacto, precios en la moneda aplicable, impuestos, renovación, cancelación, reembolsos, soporte y tratamiento de reclamaciones.',
           'Este borrador no limita derechos irrenunciables de consumidores ni sustituye las obligaciones aplicables de la Ley 358-05. Las condiciones definitivas requieren revisión jurídica local.',
-        ],
-      },
-      {
-        title: 'Facturación y obligaciones fiscales',
-        paragraphs: [
-          'El sistema no está certificado como emisor electrónico ni está integrado con DGII. Ninguna pantalla, recibo ilustrativo o número generado constituye por sí mismo un comprobante fiscal válido.',
-          'La implementación fiscal deberá considerar el Código Tributario, la Ley 32-23 sobre facturación electrónica y la normativa vigente de DGII, incluyendo los requisitos de autorización, firma, conservación y contingencia que correspondan.',
         ],
       },
       {

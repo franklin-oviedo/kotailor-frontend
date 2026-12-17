@@ -1,5 +1,4 @@
 <app-shell>
-  <p class="disclaimer" role="note">Las facturas generadas aquí son documentos administrativos. No constituyen comprobantes fiscales autorizados por la DGII ni generan NCF/e-CF.</p>
   <p class="help">Entorno en desarrollo: no introduzcas datos reales de facturación todavía.</p>
   @if (!workshop) {
     <h1 #heading tabindex="-1">Facturación</h1>
@@ -22,7 +21,6 @@
       </div>
       @if (view() === 'list') {
         <div class="heading-actions">
-          @if (canConfigure) { <a class="secondary link-button" routerLink="/configuracion-fiscal">Perfil de la sastrería</a> }
           <button class="primary" type="button" (click)="showCreate()">+ Nueva factura</button>
         </div>
       }
@@ -92,11 +90,16 @@
           </select>
         }
         @if (!detail() && source.value === 'order') {
+          <label for="invoice-order-search">Buscar orden</label>
+          <input id="invoice-order-search" [formControl]="orderSearch" maxlength="120" placeholder="Número, cliente o servicio" />
+          <button class="secondary" type="button" [disabled]="loading() || saving()" (click)="searchOrders()">Buscar</button>
           <label for="invoice-order">Orden *</label>
           <select id="invoice-order" [formControl]="form.controls.orderId" required>
             <option value="">Selecciona una orden</option>
             @for (order of orders(); track order.id) { <option [value]="order.id">{{ orderNumber(order.number) }} · {{ order.customerName }} · {{ order.catalogName }}</option> }
           </select>
+          @if (!loading() && !error() && !orders().length) { <p class="help">No hay órdenes disponibles para facturar con esta búsqueda.</p> }
+          @if (orderHasMore()) { <p class="help">Hay más órdenes. Busca por número, cliente o servicio para encontrarlas.</p> }
           <p class="help">Se usa el ITBIS registrado en la orden. Los cobros existentes se conservan y no se duplican.</p>
           @if (selectedOrder(); as order) {
             <p class="help">{{ taxLabel(order.taxTreatment === taxable, order.taxBasisPoints) }}</p>
@@ -171,13 +174,12 @@
           <div class="invoice-card-heading"><div><p class="eyebrow">DOCUMENTO ADMINISTRATIVO</p><h2 id="invoice-summary-title">{{ invoiceNumber(invoice.number) }}</h2></div>
             <span class="status" [class.draft]="invoice.status === statuses.Draft || invoice.displayStatus === partialStatus" [class.void]="invoice.status === statuses.Void">{{ statusLabels[invoice.displayStatus] }}</span>
           </div>
-          <p class="fiscal-warning">NO CONSTITUYE UN COMPROBANTE FISCAL AUTORIZADO POR LA DGII</p>
           @if (invoice.status !== statuses.Draft && invoice.fiscalDataMissing?.length) {
             <p class="warning" role="note">Este documento se emitió sin registrar: {{ invoice.fiscalDataMissing?.join(', ') }}.
               El PDF y el ticket conservan esa información histórica. La configuración fiscal actual solo se aplica a nuevas emisiones; no modifica facturas ya emitidas.</p>
           }
           @if (invoice.status !== statuses.Draft) {
-            <p class="help">El PDF y el ticket utilizan los datos fiscales, logo y sello guardados al emitir esta factura.</p>
+            <p class="help">El PDF y el ticket utilizan los datos fiscales y el logo guardados al emitir esta factura. El sello aparece solo en el PDF.</p>
           }
           <div class="invoice-meta"><p><strong>Cliente</strong><span>{{ invoice.customer.name }}</span></p><p><strong>Fecha de emisión</strong><span>{{ date(invoice.issueDate) }}</span></p>
             <p><strong>Vencimiento</strong><span>{{ invoice.dueDate ? date(invoice.dueDate) : 'No especificado' }}</span></p>

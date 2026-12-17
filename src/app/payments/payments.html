@@ -169,7 +169,6 @@
             <label for="payment-reference">Referencia bancaria</label>
             <input id="payment-reference" type="text" maxlength="120" formControlName="reference" />
           }
-          <p class="receipt-note">El recibo registra el cobro; no sustituye una factura fiscal.</p>
           <button class="primary full" type="submit" [disabled]="loading() || saving() || balanceCents() === null || balanceCents() === 0">
             {{ saving() ? 'Confirmando…' : 'Confirmar pago' }}
           </button>

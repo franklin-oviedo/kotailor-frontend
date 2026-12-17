@@ -15,6 +15,27 @@ describe('OrderPayments', () => {
   });
   afterEach(() => http.verify());
 
+  it('shows a print receipt action in the invoice detail payment history', () => {
+    const fixture = TestBed.createComponent(OrderPayments);
+    fixture.componentRef.setInput('workshopId', 'workshop');
+    fixture.componentRef.setInput('invoiceId', 'invoice');
+    fixture.detectChanges();
+    http.expectOne('/api/workshops/workshop/invoices/invoice/payments').flush({
+      totalCents: 500000,
+      paidCents: 10000,
+      payments: [{
+        id: 'payment-id', kind: 'payment', method: 'cash', amountCents: 10000,
+        reference: null, originalPaymentId: null, reason: null,
+        createdAt: '2026-12-01T12:00:00.000Z', createdBy: 'Synthetic user',
+      }],
+    });
+    fixture.detectChanges();
+    const receiptLink = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.receipt-button');
+    expect(receiptLink?.textContent).toBe('Imprimir recibo');
+    expect(receiptLink?.getAttribute('href')).toBe('/api/workshops/workshop/payments/payment-id/ticket');
+    fixture.destroy();
+  });
+
   it('retries an uncertain payment using the same request ID', () => {
     const fixture = TestBed.createComponent(OrderPayments);
     fixture.componentRef.setInput('workshopId', 'workshop');

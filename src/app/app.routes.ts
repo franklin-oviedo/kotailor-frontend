@@ -64,11 +64,12 @@ export const routes: Routes = [
     loadComponent: () => import('./production/production').then((module) => module.Production),
   },
   {
-    path: 'prendas',
-    title: 'Prendas',
+    path: 'servicios',
+    title: 'Servicios',
     canActivate: [workshopSelectionGuard],
     loadComponent: () => import('./catalog/catalog').then((module) => module.Catalog),
   },
+  { path: 'prendas', pathMatch: 'full', redirectTo: 'servicios' },
   {
     path: 'clientes',
     title: 'Clientes',
@@ -156,7 +157,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    title: 'Gestión para sastrerías',
+    title: 'KOTAILOR | Software para sastrerías en República Dominicana',
     canActivate: [accessErrorRedirectGuard],
     loadComponent: () => import('./landing/landing').then((module) => module.Landing),
   },

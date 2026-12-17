@@ -158,14 +158,14 @@
             } @else { <p class="empty">No hay clientes nuevos en el período.</p> }
           </article>
           <article class="panel chart" aria-labelledby="products-heading">
-            <h3 id="products-heading">Prendas más solicitadas</h3>
+            <h3 id="products-heading">Servicios más solicitados</h3>
             @if (data.topProducts.length) {
               <div class="bars">
                 @for (product of data.topProducts; track product.name) {
                   <div class="bar-item"><span>{{ product.name }}</span><div class="bar-track"><span class="bar products" [style.width]="barWidth(product.orders, topProductMax())"></span></div><strong>{{ product.orders }}</strong></div>
                 }
               </div>
-            } @else { <p class="empty">No hay prendas solicitadas en el período.</p> }
+            } @else { <p class="empty">No hay servicios solicitados en el período.</p> }
           </article>
         </div>
         @if (data.operationsByDay) {
