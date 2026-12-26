@@ -13,6 +13,7 @@ export enum AuthenticationError {
   InvalidFlow = 'invalid_flow',
   GoogleUnavailable = 'google_unavailable',
   ServerUnavailable = 'server_unavailable',
+  NoWorkshop = 'no_workshop',
 }
 
 export interface AuthenticatedSession {
@@ -30,8 +31,10 @@ export function canAccessWorkshops(session: AuthenticatedSession): boolean {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly currentSession = signal<AuthenticatedSession | null>(null);
+  private readonly accessDenied = signal(false);
   private readonly selectedWorkshopId = signal<string | null>(null);
   readonly session = this.currentSession.asReadonly();
+  readonly requestRequired = this.accessDenied.asReadonly();
   readonly currentWorkshop = computed(() => {
     const workshops = this.currentSession()?.workshops ?? [];
     return workshops.find((workshop) => workshop.id === this.selectedWorkshopId()) ??
@@ -53,6 +56,7 @@ export class AuthService {
   restore() {
     return this.http.get<AuthenticatedSession>('/api/auth/me').pipe(
       tap((session) => {
+        this.accessDenied.set(false);
         if (this.currentSession()?.user.id !== session.user.id ||
             !session.workshops.some((workshop) => workshop.id === this.selectedWorkshopId())) {
           this.selectedWorkshopId.set(null);
@@ -61,6 +65,9 @@ export class AuthService {
       }),
       catchError((error: unknown) => {
         if (error instanceof HttpErrorResponse && error.status === 401) {
+          if (typeof error.error === 'object' && error.error !== null && error.error.message === AuthenticationError.NoWorkshop) {
+            this.accessDenied.set(true);
+          }
           this.currentSession.set(null);
           this.selectedWorkshopId.set(null);
           return of(null);
@@ -72,7 +79,7 @@ export class AuthService {
 
   logout() {
     return this.http.post<void>('/api/auth/logout', {}).pipe(
-      tap(() => { this.currentSession.set(null); this.selectedWorkshopId.set(null); }),
+      tap(() => { this.currentSession.set(null); this.selectedWorkshopId.set(null); this.accessDenied.set(false); }),
     );
   }
 }

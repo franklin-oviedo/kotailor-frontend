@@ -42,6 +42,9 @@
   cursor: pointer;
 }
 .request-button:focus-visible, .dialog-close:focus-visible { outline: 3px solid #00778c; outline-offset: 2px; }
+.request-button:disabled { cursor: wait; opacity: 0.65; }
+.request-description { margin-top: 20px; color: #61666a; line-height: 1.5; }
+.inline-request { margin-top: 24px; }
 
 p, h1, h2, h3 {
   margin: 0;

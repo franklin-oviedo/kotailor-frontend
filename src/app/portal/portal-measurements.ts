@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -40,6 +40,7 @@ export class PortalMeasurements {
   private measurementsRequest?: Subscription;
   protected readonly workshops = signal<Workshop[]>([]);
   protected readonly selectedId = signal('');
+  protected readonly selectedWorkshop = computed(() => this.workshops().find((item) => item.id === this.selectedId()));
   protected readonly hasMore = signal(false);
   protected readonly data = signal<MeasurementResponse | null>(null);
   protected readonly loadingWorkshops = signal(true);
@@ -113,10 +114,6 @@ export class PortalMeasurements {
 
   protected submission(garment: string) {
     return this.data()?.submissions.find((item) => item.garment === garment);
-  }
-
-  protected unavailable(section: string): void {
-    this.notice.set(`${section} todavía no está disponible.`);
   }
 
   protected logout(): void {

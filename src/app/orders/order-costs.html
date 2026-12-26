@@ -1,0 +1,101 @@
+<section class="panel" aria-labelledby="cost-heading">
+  <h2 id="cost-heading">Costos de producción</h2>
+  <p>Registra costos directos de esta orden. El consumo descuenta inventario y conserva su costo histórico.</p>
+  @if (error()) { <p class="error" role="alert">{{ error() }} <button class="link" type="button" [disabled]="saving() || uncertain()" (click)="refresh()">Actualizar</button></p> }
+  @if (notice()) { <p class="success" role="status">{{ notice() }}</p> }
+  @if (loading()) { <p role="status">Cargando costos…</p> }
+  @if (summary(); as data) {
+    <dl>
+      <div><dt>Venta sin ITBIS</dt><dd>{{ money(data.salesCents) }}</dd></div>
+      <div><dt>Costo directo</dt><dd>{{ money(data.totalCents) }}</dd></div>
+      <div><dt>Margen bruto</dt><dd>{{ money(data.grossMarginCents) }}</dd></div>
+      <div><dt>Margen sobre venta</dt><dd>{{ data.grossMarginPercent === null ? 'No calculable' : data.grossMarginPercent + ' %' }}</dd></div>
+    </dl>
+    <h3>Historial de costos</h3>
+    @if (!data.costs.length) { <p>Aún no hay costos registrados.</p> }
+    <ul class="entries">
+      @for (cost of data.costs; track cost.id) {
+        <li>
+          <strong>{{ cost.reversesId ? 'Corrección' : label(cost.kind) }} · {{ money(cost.amountCents) }}</strong>
+          <span>{{ cost.description }} @if (cost.materialName) { · {{ cost.materialName }} } @if (cost.employeeName) { · {{ cost.employeeName }} }</span>
+          <span>{{ date(cost.createdAt) }} · {{ cost.createdBy }}</span>
+          @if (cost.reversesId && cost.materialReturned !== null) {
+            <span>{{ cost.materialReturned ? 'Material devuelto al inventario' : 'Material no devuelto al inventario' }}</span>
+          }
+          @if (cost.reversed) { <span>Corregido</span> }
+          @if (!cost.reversesId && !cost.reversed) {
+            <button type="button" class="link" [disabled]="saving() || uncertain()" (click)="beginCorrection(cost)">Corregir costo<span class="visually-hidden">: {{ cost.description }}</span></button>
+          }
+        </li>
+      }
+    </ul>
+    @if (data.pagination.page > 1 || data.hasMore) {
+      <nav aria-label="Páginas del historial de costos">
+        <button type="button" class="link" [disabled]="loading() || saving() || uncertain() || data.pagination.page === 1" (click)="refresh(data.pagination.page - 1)">Anterior</button>
+        <span>Página {{ data.pagination.page }}</span>
+        <button type="button" class="link" [disabled]="loading() || saving() || uncertain() || !data.hasMore" (click)="refresh(data.pagination.page + 1)">Siguiente</button>
+      </nav>
+    }
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (correcting(); as cost) {
+        <h3>Corregir {{ label(cost.kind) }}</h3>
+        <p>Se registrará un movimiento compensatorio para {{ cost.description }}. El historial original se conservará.</p>
+        <label for="cost-reason">Motivo de corrección *</label>
+        <input id="cost-reason" formControlName="reason" maxlength="300" required />
+        @if (cost.kind === 'material') {
+          <p>Si no regresa, seguirá descontado del inventario y su costo dejará de estar asignado a esta orden.</p>
+          <label for="cost-return">¿El material vuelve al inventario?</label>
+          <select id="cost-return" formControlName="returnMaterial">
+            <option [ngValue]="true">Sí, se devuelve físicamente</option>
+            <option [ngValue]="false">No, permanece consumido</option>
+          </select>
+        }
+        <button type="button" class="link" [disabled]="saving() || uncertain()" (click)="cancelCorrection()">Cancelar corrección</button>
+      } @else {
+        <h3>Registrar costo directo</h3>
+        <label for="cost-kind">Tipo</label>
+        <select id="cost-kind" formControlName="kind">
+          <option value="material">Material</option><option value="labor">Mano de obra</option>
+          <option value="external">Servicio externo</option><option value="other">Otro costo directo</option>
+        </select>
+        <label for="cost-description">Descripción *</label>
+        <input id="cost-description" formControlName="description" maxlength="300" required />
+        @if (form.controls.kind.value === 'material') {
+          <label for="cost-material">Material *</label>
+          <select #material id="cost-material" formControlName="materialId" (change)="chooseMaterial(material.value)" required>
+            <option value="">Selecciona un material</option>
+            @for (item of materials(); track item.id) {
+              <option [value]="item.id">{{ item.name }} · Disponible {{ item.balance }} {{ item.baseUnitCode }}</option>
+            }
+          </select>
+          <label for="cost-unit">Unidad *</label>
+          <select id="cost-unit" formControlName="unitId" required>
+            <option value="">Selecciona una unidad</option>
+            @for (unit of units(); track unit.id) { <option [value]="unit.id">{{ unit.label }}</option> }
+          </select>
+          <label for="cost-quantity">Cantidad *</label>
+          <input id="cost-quantity" formControlName="quantity" inputmode="decimal" required />
+        } @else {
+          <label for="cost-amount">Monto sin impuesto (DOP) *</label>
+          <input id="cost-amount" formControlName="amount" inputmode="decimal" required />
+          @if (form.controls.kind.value === 'labor') {
+            <label for="cost-employee">Empleado responsable (opcional)</label>
+            <select id="cost-employee" formControlName="employeeId">
+              <option value="">Sin asociar empleado</option>
+              @for (employee of employees(); track employee.id) { <option [value]="employee.id">{{ employee.name }}</option> }
+            </select>
+            @if (moreEmployees()) {
+              <button type="button" class="link" [disabled]="loadingEmployees()" (click)="loadMoreEmployees()">Cargar más empleados</button>
+            }
+          }
+          @if (form.controls.kind.value === 'external') {
+            <label for="cost-tax">Impuesto informado (DOP)</label>
+            <input id="cost-tax" formControlName="tax" inputmode="decimal" />
+            <label class="check" for="cost-tax-included"><input id="cost-tax-included" type="checkbox" formControlName="taxIncluded" /> Incluir el impuesto informado en el costo</label>
+          }
+        }
+      }
+      <button type="submit" [disabled]="saving() || loading()">{{ saving() ? 'Guardando…' : correcting() ? 'Registrar corrección' : 'Registrar costo' }}</button>
+    </form>
+  }
+</section>

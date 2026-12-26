@@ -2,7 +2,7 @@
   <div class="confirmation" role="status">
     <h3>Solicitud enviada</h3>
     @if (kind() === 'access') {
-      <p>Tu solicitud fue enviada. Un administrador podrá revisarla y contactarte. El acceso requiere una invitación.</p>
+      <p>Tu solicitud fue enviada. Un administrador podrá revisarla y contactarte.</p>
     } @else {
       <p>Tu solicitud de información fue enviada. Podremos contactarte para responder tu consulta.</p>
     }
@@ -63,7 +63,7 @@
         <p id="request-message-error" class="field-error">Escribe tu consulta (al menos 5 caracteres).</p>
       }
     }
-    <p class="privacy">Al enviar, utilizaremos estos datos para responder tu solicitud. Consulta la <a routerLink="/privacidad">política de privacidad</a>.</p>
+    <p class="privacy">KOLECTIV utilizará estos datos para atender tu solicitud y contactarte, mediante los proveedores descritos en la <a routerLink="/privacidad">política de privacidad</a>. Puedes ejercer tus derechos en <a href="mailto:soporte@kolectiv.com.do">soporte@kolectiv.com.do</a>. Enviar no contrata el servicio ni autoriza publicidad.</p>
     @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
     <button class="primary" type="submit" [disabled]="saving()">
       {{ saving() ? 'Enviando…' : kind() === 'access' ? 'Enviar solicitud de acceso' : 'Solicitar información' }}

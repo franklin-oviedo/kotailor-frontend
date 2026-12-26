@@ -21,6 +21,14 @@ describe('Orders', () => {
   };
   let http: HttpTestingController;
 
+  function flushCosts(): void {
+    http.expectOne((request) => request.url.endsWith('/orders/order-id/production-costs'))
+      .flush({ costs: [], salesCents: 0, totalCents: 0, grossMarginCents: 0, grossMarginPercent: null,
+        pagination: { page: 1, pageSize: 25 }, hasMore: false });
+    http.expectOne((request) => request.url.endsWith('/inventory/materials')).flush({ materials: [] });
+    http.expectOne((request) => request.url.endsWith('/employees')).flush({ employees: [], hasMore: false });
+  }
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [Orders],
@@ -115,6 +123,8 @@ describe('Orders', () => {
     fixture.detectChanges();
     http.expectOne((request) => request.url.endsWith('/orders/order-id/payments'))
       .flush({ totalCents: null, paidCents: 0, payments: [] });
+    flushCosts();
+    expect(element.querySelector('[role="group"][aria-label="Cambiar etapa de la orden"]')).not.toBeNull();
     expect(element.querySelector('.status-actions .secondary')?.textContent).toContain('Lista para entregar');
     expect(element.querySelector('.status-actions .primary')).toBeNull();
   });
@@ -211,6 +221,7 @@ describe('Orders', () => {
     fixture.detectChanges();
     http.expectOne((request) => request.url.endsWith('/orders/order-id/payments'))
       .flush({ totalCents: null, paidCents: 0, payments: [] });
+    flushCosts();
     fixture.detectChanges();
     expect(element.textContent).toContain('Orden #OT-0001');
     expect(element.querySelector('.summary')?.textContent).toContain('Cantidad3');

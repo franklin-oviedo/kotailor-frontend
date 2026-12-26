@@ -12,6 +12,7 @@
   <nav aria-label="Navegación principal">
     <a class="section-link" href="#funcionalidades">Funcionalidades</a>
     <a class="section-link" href="#como-funciona">Cómo funciona</a>
+    <a class="section-link" href="#precios">Precios</a>
     <a class="section-link" href="#informacion">Solicitar información</a>
     <a class="section-link" routerLink="/ayuda">Ayuda</a>
     <a class="button secondary" routerLink="/acceso"
@@ -90,6 +91,56 @@
     </div>
   </section>
 
+  <section id="precios" class="pricing section" aria-labelledby="pricing-title">
+    <div class="wrap">
+      <p class="eyebrow">PROPUESTA COMERCIAL</p>
+      <h2 id="pricing-title">Un plan para cada etapa.</h2>
+      <p class="section-copy">
+        Precios oficiales en dólares (USD). La referencia en DOP usa una tasa ilustrativa de
+        DOP$62 por US$1; no es una cotización ni la tasa de PayPal.
+      </p>
+      <fieldset class="billing-period">
+        <legend>Período de facturación</legend>
+        <label><input type="radio" name="billing-period" value="monthly" [checked]="billingPeriod() === 'monthly'" (change)="billingPeriod.set('monthly')" /> Mensual</label>
+        <label><input type="radio" name="billing-period" value="annual" [checked]="billingPeriod() === 'annual'" (change)="billingPeriod.set('annual')" /> Anual @if (twoMonthsSaved()) { · ahorra dos meses }</label>
+      </fieldset>
+      @if (plansLoading()) { <p role="status">Consultando planes…</p> }
+      @if (plansError()) { <p role="alert">No pudimos consultar los planes. <button type="button" (click)="loadPlans()">Reintentar</button></p> }
+      <div class="pricing-grid">
+        @for (plan of plans(); track plan.name) {
+          <article class="card pricing-card" [class.recommended]="plan.name === 'Professional'">
+            @if (plan.name === 'Professional') { <span class="recommended-label">RECOMENDADO</span> }
+            <h3>{{ plan.name }}</h3>
+            <p>{{ plan.description }}</p>
+            <p class="price"><strong>DOP${{ (billingPeriod() === 'monthly' ? plan.monthly : plan.annual) * illustrativeRate | number:'1.0-0' }}</strong> / {{ billingPeriod() === 'monthly' ? 'mes' : 'año' }} <small>(referencia)</small></p>
+            <p class="annual-price">US${{ (billingPeriod() === 'monthly' ? plan.monthly : plan.annual) | number:'1.2-2' }} / {{ billingPeriod() === 'monthly' ? 'mes' : 'año' }}</p>
+            @if (billingPeriod() === 'annual' && plan.monthly * 12 > plan.annual) {
+              <p class="annual-savings">Ahorra US${{ plan.monthly * 12 - plan.annual | number:'1.2-2' }} al año.</p>
+            }
+            <p class="pricing-limits">Objetivo del plan: hasta {{ plan.users }} {{ plan.users === 1 ? 'usuario interno' : 'usuarios internos' }} y {{ plan.orders }} órdenes nuevas al mes.</p>
+            <a class="button" [class.primary]="plan.name === 'Professional'" [class.secondary]="plan.name !== 'Professional'" href="#informacion" (click)="selectPlan(plan.name)">Consultar {{ plan.name }}</a>
+          </article>
+        }
+        <article class="card pricing-card">
+          <h3>Enterprise</h3>
+          <p>Para necesidades a medida.</p>
+          <p class="price"><strong>Personalizado</strong></p>
+          <p class="annual-price">Precio y condiciones por cotización.</p>
+          <a class="button secondary" href="#informacion" (click)="selectPlan('Enterprise')">Consultar Enterprise</a>
+        </article>
+      </div>
+      <p class="pricing-note">
+        @if (twoMonthsSaved()) { El precio anual equivale a diez mensualidades. } La prueba Professional de 14 días sin tarjeta
+        ni cobro automático y la contratación aún no están disponibles. Los límites de órdenes
+        y la diferenciación de funciones por plan están previstos, pero todavía no se aplican.
+        @if (starterUsers(); as users) {
+          Starter permite actualmente hasta {{ users }} {{ users === 1 ? 'usuario interno' : 'usuarios internos' }}, incluido el propietario.
+        }
+        Las sucursales múltiples aún no están disponibles. Consultar no contrata el servicio.
+      </p>
+    </div>
+  </section>
+
   <section id="como-funciona" class="section wrap" aria-labelledby="steps-title">
     <p class="eyebrow">EMPIEZA CON TU EQUIPO</p>
     <h2 id="steps-title">Un acceso sencillo.<br />Un trabajo mejor organizado.</h2>
@@ -144,8 +195,8 @@
       <p class="eyebrow">TAMBIÉN PARA TUS CLIENTES</p>
       <h2 id="portal-title">Más cerca,<br />sin perder el hilo.</h2>
       <p>
-        El portal permite consultar medidas verificadas, preparar borradores para revisión y
-        gestionar citas. Cada cliente ve únicamente sus propias fichas vinculadas.
+        El portal incluye medidas, borradores y citas. El acceso independiente por invitación
+        se encuentra en validación y todavía no está listo para su lanzamiento.
       </p>
     </div>
     <a class="button secondary" routerLink="/portal"
@@ -162,7 +213,10 @@
         <p>Si ya deseas solicitar acceso, hazlo desde <a routerLink="/acceso">iniciar sesión</a>.</p>
       </div>
       <div class="card">
-        <app-request-form kind="information" />
+        @if (selectedPlan(); as plan) {
+          <p class="selected-plan">Consulta sobre {{ plan }}. <button type="button" (click)="selectedPlan.set(null)">Quitar selección</button></p>
+        }
+        <app-request-form kind="information" [planInterest]="selectedPlan()" />
       </div>
     </div>
   </section>

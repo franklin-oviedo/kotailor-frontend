@@ -102,6 +102,27 @@
         </div>
       </section>
 
+      @if (data.production; as production) {
+        <section class="section" aria-labelledby="cost-report-heading">
+          <h2 id="cost-report-heading">Costos y margen de producción</h2>
+          <p>Órdenes creadas en el período y filtros seleccionados, con sus costos registrados actuales, incluso posteriores al período.
+            El margen no incluye gastos generales ni costos que aún no se hayan registrado.</p>
+          <div class="metrics financial">
+            <article><span>Ventas sin ITBIS</span><strong>{{ money(production.netSalesCents) }}</strong></article>
+            <article><span>Costos directos registrados</span><strong>{{ money(production.directCostsCents) }}</strong>
+              <small>Materiales: {{ money(production.materialCostsCents) }} · Mano de obra: {{ money(production.laborCostsCents) }}</small>
+              <small>Servicios externos: {{ money(production.externalCostsCents) }} · Otros: {{ money(production.otherCostsCents) }}</small>
+            </article>
+            <article><span>Margen bruto registrado</span><strong>{{ money(production.grossMarginCents) }}</strong>
+              <small>{{ production.grossMarginPercent === null ? 'Porcentaje no calculable sin venta' : production.grossMarginPercent + ' % sobre ventas sin ITBIS' }}</small>
+            </article>
+            <article><span>Gastos operativos del taller</span><strong>{{ money(production.workshopExpensesCents) }}</strong>
+              <small>Total del período para toda la sastrería; no se filtra por cliente ni estado.</small>
+            </article>
+          </div>
+        </section>
+      }
+
       <section class="section" aria-labelledby="charts-heading">
         <h2 id="charts-heading">Tendencias del período</h2>
         <div class="charts">

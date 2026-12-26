@@ -1,5 +1,6 @@
 <app-portal-header [userName]="auth.session()?.user?.name || ''" [loggingOut]="loggingOut()"
-  (signOut)="logout()" (unavailable)="unavailable($event)" />
+  [workshopId]="workshopId" [workshopName]="data()?.workshopName || ''"
+  (signOut)="logout()" />
 <main>
   <a [routerLink]="['/portal/medidas']" [queryParams]="{ taller: workshopId }">← Volver a mis medidas</a>
   @if (loading()) {
@@ -39,7 +40,7 @@
           <button class="primary" type="button" [disabled]="saving() || conflict() || reviewing()" (click)="review()">Revisar y enviar a la sastrería</button>
           <button class="secondary" type="submit" [disabled]="saving() || conflict() || reviewing()">{{ saving() ? 'Guardando…' : 'Guardar borrador personal' }}</button>
           @if ((form.dirty || conflict()) && !reviewing()) {
-            <button class="secondary" type="button" [disabled]="saving()" (click)="discard()">{{ conflict() ? 'Descartar y cargar versión actual' : 'Descartar cambios' }}</button>
+            <button class="secondary" type="button" [disabled]="saving()" (click)="discardDialog.showModal()">{{ conflict() ? 'Descartar y cargar versión actual' : 'Descartar cambios' }}</button>
           }
         </aside>
       </div>
@@ -58,4 +59,12 @@
       @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
     </form>
   }
+  <dialog #discardDialog aria-labelledby="discard-title" aria-describedby="discard-description">
+    <h2 id="discard-title">¿Descartar los cambios?</h2>
+    <p id="discard-description">Perderás los cambios que no hayas guardado. {{ conflict() ? 'Se cargará la versión actual del borrador.' : 'Se conservará el último borrador guardado.' }}</p>
+    <div class="dialog-actions">
+      <button class="secondary" type="button" autofocus (click)="discardDialog.close()">Seguir editando</button>
+      <button class="primary" type="button" (click)="discard(); discardDialog.close()">Confirmar descarte</button>
+    </div>
+  </dialog>
 </main>

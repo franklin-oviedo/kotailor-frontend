@@ -6,6 +6,7 @@ import { Shell } from '../shell/shell';
 import { RouterLink } from '@angular/router';
 import { timer } from 'rxjs';
 import { OrderStatus, orderDeliveryDate, orderNumber, orderStatusLabel } from '../orders/order-display';
+import { formatDop } from '../shared/money';
 
 interface Dashboard {
   activeOrders: number;
@@ -69,8 +70,7 @@ export class Home {
   private reloadRequested = false;
   private paymentsRequest = 0;
   private appointmentsRequest = 0;
-  private readonly currency = new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' });
-  protected readonly money = (cents: number): string => this.currency.format(cents / 100);
+  protected readonly money = formatDop;
   protected readonly appointmentTime = (value: string): string => new Intl.DateTimeFormat('es-DO', {
     hour: 'numeric', minute: '2-digit', timeZone: 'America/Santo_Domingo',
   }).format(new Date(value));

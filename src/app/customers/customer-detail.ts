@@ -1,12 +1,15 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnChanges, OnInit, SimpleChanges, afterNextRender, computed, inject, input, signal, viewChild, viewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnChanges, OnInit, SimpleChanges, afterNextRender, computed, inject, input, output, signal, viewChild, viewChildren } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, FormRecord, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Subject, forkJoin, takeUntil } from 'rxjs';
-import { AuthService } from '../auth/auth.service';
+import { Subject, forkJoin, takeUntil, timeout } from 'rxjs';
+import { AuthService, MembershipRole } from '../auth/auth.service';
 import { Shell } from '../shell/shell';
+import { PrivacyRequests } from '../privacy/privacy-requests';
+import { PrivacyHolds } from '../privacy/privacy-holds';
+import { environment } from '../../environments/environment';
 import { initialPage, Pagination, type PageInfo, type PageRequest } from '../shared/pagination';
 
 enum MeasurementGarment {
@@ -30,7 +33,11 @@ interface CustomerDetailData {
   name: string;
   phone: string;
   email: string | null;
+  kind: 'person' | 'company';
+  documentKind: 'cedula' | 'rnc' | 'passport' | null;
   documentNumber: string | null;
+  contactAuthorized: boolean;
+  revision: number;
   createdAt: string;
   measurementCatalog: GarmentDefinition[];
 }
@@ -54,6 +61,13 @@ interface PendingSubmission {
   submittedBy: string;
 }
 interface SubmissionResponse { submission: PendingSubmission | null }
+interface EmailChangeStatus {
+  status: 'none' | 'pending' | 'expired';
+  newEmail?: string;
+  expiresAt?: string;
+  verificationDelivery?: 'pending' | 'accepted' | 'not_confirmed';
+  previousNotification?: 'pending' | 'accepted' | 'not_confirmed' | 'not_required';
+}
 
 function centimetres(control: AbstractControl<number | null>): ValidationErrors | null {
   const value = control.value;
@@ -63,7 +77,7 @@ function centimetres(control: AbstractControl<number | null>): ValidationErrors 
 
 @Component({
   selector: 'app-customer-detail',
-  imports: [DatePipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink, Shell, Pagination],
+  imports: [DatePipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink, Shell, Pagination, PrivacyRequests, PrivacyHolds],
   templateUrl: './customer-detail.html',
   styleUrl: './customer-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,12 +91,18 @@ export class CustomerDetail implements OnInit, OnChanges {
   private readonly injector = inject(Injector);
   private readonly garmentSelector = viewChild<ElementRef<HTMLSelectElement>>('garmentSelector');
   private readonly garmentButtons = viewChildren<ElementRef<HTMLButtonElement>>('garmentButton');
+  private readonly editName = viewChild<ElementRef<HTMLInputElement>>('editName');
+  private readonly editButton = viewChild<ElementRef<HTMLButtonElement>>('editButton');
+  private readonly emailDialog = viewChild<ElementRef<HTMLDialogElement>>('emailDialog');
+  private readonly emailButton = viewChild<ElementRef<HTMLButtonElement>>('emailButton');
   private readonly customerChanged = new Subject<void>();
   readonly customerId = input<string | null>(null);
   readonly embedded = input(false);
+  readonly updated = output<void>();
   private resolvedCustomerId: string | null = null;
   private restoreGarmentFocus = false;
   protected readonly workshop = this.auth.currentWorkshop();
+  protected readonly roles = MembershipRole;
   protected readonly customer = signal<CustomerDetailData | null>(null);
   protected readonly selectedGarment = signal<string>(MeasurementGarment.WomensTrousers);
   protected readonly fields = computed(() =>
@@ -100,6 +120,28 @@ export class CustomerDetail implements OnInit, OnChanges {
   protected readonly saveError = signal('');
   protected readonly switchError = signal('');
   protected readonly success = signal('');
+  protected readonly editing = signal(false);
+  protected readonly editingSaving = signal(false);
+  protected readonly editError = signal('');
+  protected readonly editRequiresRefresh = signal(false);
+  protected readonly emailDialogOpen = signal(false);
+  protected readonly emailLoading = signal(false);
+  protected readonly emailSaving = signal(false);
+  protected readonly emailStatus = signal<EmailChangeStatus | null>(null);
+  protected readonly emailError = signal('');
+  protected readonly emailNotice = signal('');
+  protected readonly showPrivacy = signal(false);
+  protected readonly privacyEnabled = environment.privacyRequestsEnabled;
+  protected readonly email = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(254)] });
+  protected readonly editForm = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(120)] }),
+    phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(7), Validators.maxLength(30), Validators.pattern(/^[0-9+().\s-]+$/)] }),
+    address: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] }),
+    kind: new FormControl<'person' | 'company'>('person', { nonNullable: true }),
+    documentKind: new FormControl<'cedula' | 'rnc' | 'passport' | ''>('', { nonNullable: true }),
+    documentNumber: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(30)] }),
+    contactAuthorized: new FormControl(false, { nonNullable: true }),
+  });
   protected readonly form = new FormGroup({
     measurements: new FormRecord<FormControl<number | null>>({}),
     confirmed: new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] }),
@@ -140,6 +182,15 @@ export class CustomerDetail implements OnInit, OnChanges {
     this.switchError.set('');
     this.success.set('');
     this.form.reset();
+    this.editing.set(false);
+    this.editError.set('');
+    this.editRequiresRefresh.set(false);
+    this.emailDialogOpen.set(false);
+    this.emailStatus.set(null);
+    this.emailError.set('');
+    this.emailNotice.set('');
+    this.showPrivacy.set(false);
+    this.email.reset();
     if (this.workshop && id) this.load();
   }
 
@@ -206,6 +257,10 @@ export class CustomerDetail implements OnInit, OnChanges {
   }
 
   protected selectGarment(next: string): void {
+    if (this.editing()) {
+      this.editError.set('Guarda o descarta la edición de la ficha antes de cambiar de prenda.');
+      return;
+    }
     if (!this.customer()?.measurementCatalog.some((item) => item.id === next)) {
       this.switchError.set('El tipo de prenda seleccionado no está disponible.');
       return;
@@ -257,7 +312,7 @@ export class CustomerDetail implements OnInit, OnChanges {
   }
 
   protected save(): void {
-    if (this.saving() || this.loading() || this.loadingMore() || this.requiresRefresh() || !this.customer()) return;
+    if (this.editing() || this.saving() || this.loading() || this.loadingMore() || this.requiresRefresh() || !this.customer()) return;
     this.form.markAllAsTouched();
     const raw = this.form.getRawValue();
     const measurements: Record<string, number> = {};
@@ -322,7 +377,176 @@ export class CustomerDetail implements OnInit, OnChanges {
     return customer.documentNumber.length > 4 ? `••••${customer.documentNumber.slice(-4)}` : '••••';
   }
 
+  protected beginEdit(): void {
+    const customer = this.customer();
+    if (!customer || this.form.dirty || this.saving() || this.loadingMore() || this.requiresRefresh()) return;
+    this.editForm.reset({
+      name: customer.name, phone: customer.phone, address: customer.address ?? '', kind: customer.kind,
+      documentKind: customer.documentKind ?? '', documentNumber: customer.documentNumber ?? '',
+      contactAuthorized: customer.contactAuthorized,
+    });
+    this.editError.set('');
+    this.editing.set(true);
+    afterNextRender(() => this.editName()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected openEmailDialog(): void {
+    if (this.form.dirty || this.saving() || this.loadingMore() || this.requiresRefresh() || this.editing()) return;
+    this.email.reset();
+    this.emailError.set('');
+    this.emailNotice.set('');
+    this.emailStatus.set(null);
+    this.emailDialogOpen.set(true);
+    this.emailDialog()?.nativeElement.showModal();
+    this.loadEmailStatus();
+  }
+
+  protected loadEmailStatus(): void {
+    if (this.emailLoading() || !this.customer()) return;
+    this.emailLoading.set(true);
+    this.emailError.set('');
+    this.http.get<EmailChangeStatus>(`${this.url}/email-change`)
+      .pipe(timeout(15000), takeUntil(this.customerChanged), takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (status) => {
+          this.emailLoading.set(false);
+          if (!['none', 'pending', 'expired'].includes(status.status) ||
+              (status.status !== 'none' && (typeof status.newEmail !== 'string' || typeof status.expiresAt !== 'string'))) {
+            this.emailStatus.set(null);
+            this.emailError.set('La respuesta del servidor no es válida. Inténtalo de nuevo.');
+            return;
+          }
+          this.emailStatus.set(status);
+        },
+        error: () => {
+          this.emailLoading.set(false);
+          this.emailStatus.set(null);
+          this.emailError.set('No pudimos consultar el cambio de correo. Inténtalo de nuevo.');
+        },
+      });
+  }
+
+  protected requestEmailChange(): void {
+    if (this.emailSaving() || this.emailLoading() || !this.emailStatus()) return;
+    this.email.markAsTouched();
+    const newEmail = this.email.value.trim();
+    if (this.email.invalid || !newEmail) {
+      this.emailError.set('Escribe un correo electrónico válido.');
+      return;
+    }
+    this.emailSaving.set(true);
+    this.emailError.set('');
+    this.emailNotice.set('');
+    this.http.post<{ verificationDelivery: string; previousNotification: string }>(
+      `${this.url}/email-change`, { newEmail },
+    ).pipe(timeout(45000), takeUntil(this.customerChanged), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (result) => {
+        this.emailSaving.set(false);
+        this.email.markAsPristine();
+        if (result.verificationDelivery === 'accepted') {
+          this.emailNotice.set(result.previousNotification === 'not_confirmed'
+            ? 'El proveedor aceptó el enlace, pero no se pudo confirmar el aviso al correo anterior.'
+            : 'El proveedor aceptó el enlace de verificación. El cambio está pendiente de confirmación.');
+        } else {
+          this.emailNotice.set('El cambio quedó pendiente, pero no se pudo confirmar el envío del enlace. Solicita uno nuevo.');
+        }
+        this.loadEmailStatus();
+      },
+      error: () => {
+        this.emailSaving.set(false);
+        this.emailStatus.set(null);
+        this.emailError.set('No pudimos confirmar el resultado. Consulta el estado antes de solicitar otro enlace.');
+      },
+    });
+  }
+
+  protected emailDialogCancel(event: Event): void {
+    if (this.emailSaving() || this.emailLoading()) event.preventDefault();
+  }
+
+  protected emailDialogClosed(): void {
+    this.emailDialogOpen.set(false);
+    this.email.markAsPristine();
+    afterNextRender(() => this.emailButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected cancelEdit(): void {
+    if (this.editingSaving() || this.editRequiresRefresh()) return;
+    this.editing.set(false);
+    this.editError.set('');
+    this.editForm.markAsPristine();
+    afterNextRender(() => this.editButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected saveEdit(): void {
+    const customer = this.customer();
+    if (!customer || this.editingSaving() || this.editRequiresRefresh()) return;
+    this.editForm.markAllAsTouched();
+    const value = this.editForm.getRawValue();
+    const name = value.name.trim();
+    const phone = value.phone.trim();
+    const documentNumber = value.documentNumber.trim();
+    if (this.editForm.invalid || name.length < 2 || phone.length < 7 ||
+      Boolean(value.documentKind) !== Boolean(documentNumber)) {
+      this.editError.set('Revisa los datos e indica el tipo y número de documento juntos.');
+      return;
+    }
+    this.editError.set('');
+    this.editingSaving.set(true);
+    this.http.put<Omit<CustomerDetailData, 'measurementCatalog'>>(this.url, {
+      name, phone, address: value.address.trim() || null, kind: value.kind,
+      documentKind: value.documentKind || null, documentNumber: documentNumber || null,
+      contactAuthorized: value.contactAuthorized, revision: customer.revision,
+    }).pipe(takeUntil(this.customerChanged), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (updated) => {
+        this.customer.set({ ...updated, measurementCatalog: customer.measurementCatalog });
+        this.editingSaving.set(false);
+        this.editing.set(false);
+        this.editForm.markAsPristine();
+        this.success.set('Ficha actualizada.');
+        this.updated.emit();
+        afterNextRender(() => this.editButton()?.nativeElement.focus(), { injector: this.injector });
+      },
+      error: () => {
+        this.editingSaving.set(false);
+        this.editRequiresRefresh.set(true);
+        this.editError.set('No pudimos confirmar el guardado o la ficha cambió. Actualiza la ficha y revisa sus datos.');
+      },
+    });
+  }
+
+  protected refreshCustomer(): void {
+    if (this.editingSaving()) return;
+    this.editingSaving.set(true);
+    this.http.get<CustomerDetailData>(this.url).pipe(takeUntil(this.customerChanged), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (customer) => {
+        this.customer.set(customer);
+        this.editingSaving.set(false);
+        this.editRequiresRefresh.set(false);
+        this.editing.set(false);
+        this.editForm.markAsPristine();
+        this.editError.set('');
+        this.success.set('Ficha actualizada. Revisa los datos antes de volver a editarlos.');
+        this.updated.emit();
+        afterNextRender(() => this.editButton()?.nativeElement.focus(), { injector: this.injector });
+      },
+      error: () => {
+        this.editingSaving.set(false);
+        this.editError.set('No pudimos actualizar la ficha. Inténtalo de nuevo.');
+      },
+    });
+  }
+
   canLeave(): boolean {
+    if (this.emailSaving() || this.emailLoading() || (this.emailDialogOpen() && this.email.dirty)) {
+      this.emailError.set('Termina o cancela el cambio de correo antes de salir.');
+      return false;
+    }
+    if (this.editingSaving() || this.editRequiresRefresh() || (this.editing() && this.editForm.dirty)) {
+      this.editError.set(this.editRequiresRefresh()
+        ? 'Actualiza la ficha antes de salir.'
+        : 'Guarda o descarta los cambios de la ficha antes de salir.');
+      return false;
+    }
     if (this.form.dirty || this.saving() || this.requiresRefresh()) {
       this.saveError.set(this.requiresRefresh()
         ? 'Actualiza y revisa el historial antes de salir.'

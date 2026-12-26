@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,6 +25,7 @@ interface Customer {
   name: string;
   phone: string;
   email: string | null;
+  createdAt: string;
   kind: CustomerKind;
 }
 
@@ -34,7 +36,7 @@ interface CustomerList {
 
 @Component({
   selector: 'app-customers',
-  imports: [ReactiveFormsModule, RouterLink, Shell, CustomerDetail, Pagination],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, Shell, CustomerDetail, Pagination],
   templateUrl: './customers.html',
   styleUrl: './customers.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

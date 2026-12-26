@@ -61,8 +61,19 @@
         <ul class="customer-list">
           @for (customer of customers(); track customer.id) {
             <li [class.selected]="customer.id === selectedCustomerId()">
-              <button class="desktop-customer" type="button" [attr.aria-pressed]="customer.id === selectedCustomerId()" (click)="selectCustomer(customer.id)"><strong>{{ customer.name }}</strong><span>{{ customer.phone }}@if (customer.kind === customerKind.Company) { · Empresa }</span></button>
-              <a class="mobile-customer" [routerLink]="['/clientes', customer.id]"><strong>{{ customer.name }}</strong><span>{{ customer.phone }}@if (customer.kind === customerKind.Company) { · Empresa }</span><span class="arrow" aria-hidden="true">→</span></a>
+              <button class="desktop-customer" type="button" [attr.aria-pressed]="customer.id === selectedCustomerId()" (click)="selectCustomer(customer.id)">
+                <strong>{{ customer.name }}</strong>
+                <span>{{ customer.phone }}@if (customer.kind === customerKind.Company) { · Empresa }</span>
+                <span>{{ customer.email || 'Sin correo electrónico' }}</span>
+                @if (customer.createdAt) { <span>Registro: {{ customer.createdAt | date:'dd/MM/yyyy':'-0400' }}</span> }
+              </button>
+              <a class="mobile-customer" [routerLink]="['/clientes', customer.id]">
+                <strong>{{ customer.name }}</strong>
+                <span>{{ customer.phone }}@if (customer.kind === customerKind.Company) { · Empresa }</span>
+                <span>{{ customer.email || 'Sin correo electrónico' }}</span>
+                @if (customer.createdAt) { <span>Registro: {{ customer.createdAt | date:'dd/MM/yyyy':'-0400' }}</span> }
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
             </li>
           }
         </ul>
@@ -72,7 +83,7 @@
     </div>
     <div class="customer-preview">
       @if (selectedCustomerId(); as id) {
-        <app-customer-detail [customerId]="id" [embedded]="true" />
+        <app-customer-detail [customerId]="id" [embedded]="true" (updated)="reload()" />
       } @else {
         <p>Selecciona un cliente para consultar su ficha y medidas.</p>
       }

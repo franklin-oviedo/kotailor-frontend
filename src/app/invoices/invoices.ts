@@ -11,6 +11,7 @@ import { OrderPayments } from '../orders/order-payments';
 import { orderNumber } from '../orders/order-display';
 import { TAX_RATE_PATTERN } from '../orders/tax-rate';
 import { InvoiceCollectionState, InvoiceStatus, invoiceStatusLabels, type InvoiceCollection, type InvoiceDisplayStatus } from '../shared/invoice-status';
+import { formatDop } from '../shared/money';
 
 enum TaxTreatment { Taxable = 'taxable', Exempt = 'exempt' }
 type Source = 'manual' | 'order';
@@ -131,7 +132,6 @@ export class Invoices {
   });
   protected readonly voidReason = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(1000)] });
   private pendingRequest: { fingerprint: string; id: string } | null = null;
-  private readonly moneyFormatter = new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' });
 
   constructor() {
     this.source.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((source) => {
@@ -151,7 +151,7 @@ export class Invoices {
   }
 
   protected readonly baseUrl: string = this.workshop ? `/api/workshops/${this.workshop.id}` : '';
-  protected money(cents: number): string { return this.moneyFormatter.format(cents / 100); }
+  protected money(cents: number): string { return formatDop(cents); }
   protected manualPreview(): { subtotal: number; tax: number | null; total: number | null } {
     const rate = this.taxMode.value === InvoiceTaxMode.WithoutTax ? 0 : this.profile()?.itbisBasisPoints ?? null;
     let subtotal = 0;

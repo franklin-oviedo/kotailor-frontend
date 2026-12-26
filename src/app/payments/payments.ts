@@ -8,6 +8,7 @@ import { AuthService, MembershipRole } from '../auth/auth.service';
 import { Shell } from '../shell/shell';
 import { initialPage, Pagination, type PageInfo, type PageRequest } from '../shared/pagination';
 import { apiUrl } from '../api.interceptor';
+import { formatDop } from '../shared/money';
 
 enum PaymentKind { Payment = 'payment', Refund = 'refund' }
 enum PaymentMethod { Cash = 'cash', Transfer = 'transfer', Card = 'card', Other = 'other' }
@@ -61,7 +62,7 @@ function monthValue(date: Date): string {
 }
 
 function parsePaymentCents(value: string): number | null {
-  const amount = value.trim().replace(/^RD\$\s*/i, '');
+  const amount = value.trim().replace(/^(?:RD|DOP)\$\s*/i, '');
   const plain = /^(\d{1,9})(?:[.,](\d{1,2}))?$/.exec(amount);
   const grouped = plain ? null : /^([1-9]\d{0,2}(?:,\d{3}){1,2})(?:\.(\d{1,2}))?$/.exec(amount);
   const match = plain ?? grouped;
@@ -114,7 +115,6 @@ export class Payments {
   protected readonly uncertain = signal(false);
   private ledgerRequest = 0;
   private reloadRequested = false;
-  private readonly formatter = new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' });
   protected readonly months: MonthOption[] = Array.from({ length: 6 }, (_, index) => {
     const date = new Date();
     date.setDate(1);
@@ -251,7 +251,7 @@ export class Payments {
     }
     const amountCents = parsePaymentCents(amount);
     if (amountCents === null) {
-      this.error.set('Ingresa un monto mayor que cero, con hasta dos decimales. Por ejemplo: 4998.00 o RD$4,998.00.');
+      this.error.set('Ingresa un monto mayor que cero, con hasta dos decimales. Por ejemplo: 4998.00 o DOP$4,998.00.');
       return;
     }
     if (this.form.controls.reference.invalid) {
@@ -353,7 +353,7 @@ export class Payments {
     URL.revokeObjectURL(url);
   }
 
-  protected money(cents: number): string { return this.formatter.format(cents / 100); }
+  protected money(cents: number): string { return formatDop(cents); }
   protected orderNumber(number: number): string { return `OT-${String(number).padStart(4, '0')}`; }
   protected invoiceNumber(number: number): string { return `FA-${String(number).padStart(6, '0')}`; }
   protected receiptUrl(paymentId: string): string { return apiUrl(`${this.base}/payments/${paymentId}/ticket`); }

@@ -10,6 +10,7 @@ import { OrderStatus, orderStatusLabel } from '../orders/order-display';
 import { Shell } from '../shell/shell';
 import { initialPage, Pagination, type PageRequest } from '../shared/pagination';
 import { REPORTS_DEMO, ReportScenario } from './reports-demo.token';
+import { formatDop } from '../shared/money';
 
 interface CustomerOption { id: string; name: string }
 export interface CustomerResponse { customers: CustomerOption[]; hasMore: boolean }
@@ -52,6 +53,11 @@ export interface ExecutiveReport {
   topCustomers: CustomerReport[];
   topProducts: ProductReport[];
   inventoryCritical: null;
+  production?: {
+    netSalesCents: number; directCostsCents: number; materialCostsCents: number; laborCostsCents: number;
+    externalCostsCents: number; otherCostsCents: number; workshopExpensesCents: number;
+    grossMarginCents: number; grossMarginPercent: number | null;
+  };
   operationsByDay?: { date: string; orders: number }[];
 }
 export interface ReportFilters { from: string; to: string; customerId: string; status: string }
@@ -103,8 +109,7 @@ export class Reports {
     { value: ReportScenario.Empty, label: 'Sin registros' },
     { value: ReportScenario.HighVolume, label: 'Volumen alto' },
   ];
-  private readonly currency = new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' });
-  protected readonly money = (cents: number | null): string => cents === null ? '—' : this.currency.format(cents / 100);
+  protected readonly money = (cents: number | null): string => cents === null ? '—' : formatDop(cents);
   private readonly percent = new Intl.NumberFormat('es-DO', { style: 'percent', maximumFractionDigits: 1 });
   protected paidShare(paid: number, issued: number): string {
     return issued > 0 ? this.percent.format(paid / issued) : '—';

@@ -6,6 +6,9 @@
       <nav aria-label="Secciones de la sastrería">
         <a class="nav-item" routerLink="/inicio" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/home.svg" width="20" height="20" alt="" />Inicio</a>
         <a class="nav-item" routerLink="/clientes" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/users.svg" width="20" height="20" alt="" />Clientes</a>
+        @if (auth.currentWorkshop()?.role === roles.Owner || auth.currentWorkshop()?.role === roles.Manager || session.platformAdministrator) {
+          <a class="nav-item" routerLink="/administrar-invitaciones" [class.active]="router.url.startsWith('/administrar-invitaciones') || router.url.startsWith('/invitar-cliente') || router.url.startsWith('/empleados')" [attr.aria-current]="router.url.startsWith('/administrar-invitaciones') || router.url.startsWith('/invitar-cliente') ? 'page' : null"><img ngSrc="assets/invitation.svg" width="20" height="20" alt="" />Invitaciones</a>
+        }
         <a class="nav-item" routerLink="/ordenes" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/order.svg" width="20" height="20" alt="" />Órdenes</a>
         <a class="nav-item" routerLink="/servicios" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/garment.svg" width="20" height="20" alt="" />Servicios</a>
         <a class="nav-item" routerLink="/produccion" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/production.svg" width="20" height="20" alt="" />Producción</a>
@@ -14,10 +17,17 @@
           <a class="nav-item" routerLink="/pagos" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/payments.svg" width="20" height="20" alt="" />Pagos y cobros</a>
         }
         @if (auth.currentWorkshop()?.role === roles.Owner || auth.currentWorkshop()?.role === roles.Manager) {
+          <a class="nav-item" routerLink="/inventario" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/inventory.svg" width="20" height="20" alt="" />Gastos e inventario</a>
+        }
+        @if (auth.currentWorkshop()?.role === roles.Owner || auth.currentWorkshop()?.role === roles.Manager) {
           <a class="nav-item" routerLink="/facturacion" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/billing.svg" width="20" height="20" alt="" />Facturación</a>
         }
         @if (auth.currentWorkshop()?.role === roles.Owner || auth.currentWorkshop()?.role === roles.Manager) {
           <a class="nav-item" routerLink="/reportes" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/reports.svg" width="20" height="20" alt="" />Reportes</a>
+          <a class="nav-item" routerLink="/auditoria" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/audit.svg" width="20" height="20" alt="" />Auditoría</a>
+        }
+        @if (auth.currentWorkshop()?.role === roles.Owner) {
+          <a class="nav-item" routerLink="/suscripcion" routerLinkActive="active" ariaCurrentWhenActive="page">Suscripción</a>
         }
       </nav>
       <div class="sidebar-help"><strong>¿Necesitas una mano?</strong><a routerLink="/ayuda">Centro de ayuda ↗</a></div>
@@ -40,7 +50,7 @@
         <div class="user">
           <div class="user-copy"><span>{{ session.user.name }}</span><small>{{ roleLabel() }}</small></div>
           <div class="user-menu">
-            <button class="user-menu-trigger" type="button" aria-label="Opciones de usuario" [attr.aria-expanded]="userMenuOpen()" [attr.aria-controls]="userMenuOpen() ? 'user-menu' : null" (click)="toggleUserMenu()">⌄</button>
+            <button class="user-menu-trigger" type="button" aria-label="Opciones de usuario" [attr.aria-expanded]="userMenuOpen()" [attr.aria-controls]="userMenuOpen() ? 'user-menu' : null" (click)="toggleUserMenu()"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
             @if (userMenuOpen()) {
               <div class="user-menu-popover" id="user-menu">
                 <button type="button" [disabled]="loggingOut()" (click)="logout()">{{ loggingOut() ? 'Cerrando sesión…' : 'Cerrar sesión' }}</button>
@@ -54,14 +64,14 @@
         <p class="shell-notice notice" role="status" aria-live="polite">{{ notice() }}</p>
       </main>
       @if (moreOpen()) {
-        <div class="mobile-more" id="mobile-more"><a routerLink="/clientes" (click)="moreOpen.set(false)">Clientes</a><a routerLink="/servicios" (click)="moreOpen.set(false)">Servicios</a><a routerLink="/produccion" (click)="moreOpen.set(false)">Producción</a>@if (auth.currentWorkshop()?.role === roles.Owner || auth.currentWorkshop()?.role === roles.Manager) { <a routerLink="/pagos" (click)="moreOpen.set(false)">Pagos y cobros</a><a routerLink="/facturacion" (click)="moreOpen.set(false)">Facturación</a><a routerLink="/reportes" (click)="moreOpen.set(false)">Reportes</a> }
-          @if (session.platformAdministrator || auth.currentWorkshop()?.role === roles.Owner) { <a routerLink="/administrar-invitaciones" (click)="moreOpen.set(false)">Invitaciones</a> }@if (auth.currentWorkshop()?.role === roles.Owner || auth.currentWorkshop()?.role === roles.Manager) { <a routerLink="/invitar-cliente" (click)="moreOpen.set(false)">Invitar cliente</a> }@if (session.canCreateWorkshop) { <a routerLink="/crear-taller" (click)="moreOpen.set(false)">Crear sastrería</a> }<a routerLink="/portal/inicio" (click)="moreOpen.set(false)">Portal del cliente</a><a routerLink="/ayuda" (click)="moreOpen.set(false)">Centro de ayuda</a><button type="button" [disabled]="loggingOut()" (click)="logout()">{{ loggingOut() ? 'Cerrando sesión…' : 'Cerrar sesión' }}</button></div>
+        <div class="mobile-more" id="mobile-more"><a routerLink="/clientes" (click)="moreOpen.set(false)">Clientes</a><a routerLink="/servicios" (click)="moreOpen.set(false)">Servicios</a><a routerLink="/produccion" (click)="moreOpen.set(false)">Producción</a>@if (auth.currentWorkshop()?.role === roles.Owner || auth.currentWorkshop()?.role === roles.Manager) { <a routerLink="/pagos" (click)="moreOpen.set(false)">Pagos y cobros</a><a routerLink="/inventario" (click)="moreOpen.set(false)">Gastos e inventario</a><a routerLink="/facturacion" (click)="moreOpen.set(false)">Facturación</a><a routerLink="/reportes" (click)="moreOpen.set(false)">Reportes</a><a routerLink="/auditoria" (click)="moreOpen.set(false)">Auditoría</a> }@if (auth.currentWorkshop()?.role === roles.Owner) { <a routerLink="/suscripcion" (click)="moreOpen.set(false)">Suscripción</a> }
+          @if (auth.currentWorkshop()?.role === roles.Owner || auth.currentWorkshop()?.role === roles.Manager || session.platformAdministrator) { <a routerLink="/administrar-invitaciones" (click)="moreOpen.set(false)">Invitaciones</a> }@if (session.canCreateWorkshop) { <a routerLink="/crear-taller" (click)="moreOpen.set(false)">Crear sastrería</a> }<a routerLink="/ayuda" (click)="moreOpen.set(false)">Centro de ayuda</a><button type="button" [disabled]="loggingOut()" (click)="logout()">{{ loggingOut() ? 'Cerrando sesión…' : 'Cerrar sesión' }}</button></div>
       }
       <nav class="mobile-navigation" aria-label="Navegación móvil">
         <a routerLink="/inicio" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/mobile-home.svg" width="20" height="20" alt="" />Inicio</a>
         <a routerLink="/ordenes" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/mobile-order.svg" width="20" height="20" alt="" />Órdenes</a>
         <a routerLink="/agenda" routerLinkActive="active" ariaCurrentWhenActive="page"><img ngSrc="assets/mobile-calendar.svg" width="20" height="20" alt="" />Agenda</a>
-        <button type="button" [class.active]="router.url.startsWith('/servicios') || router.url.startsWith('/clientes') || router.url.startsWith('/produccion') || router.url.startsWith('/pagos') || router.url.startsWith('/facturacion') || router.url.startsWith('/reportes')" [attr.aria-controls]="moreOpen() ? 'mobile-more' : null" [attr.aria-expanded]="moreOpen()" (click)="toggleMore()"><img ngSrc="assets/mobile-settings.svg" width="20" height="20" alt="" />Más</button>
+        <button type="button" [class.active]="router.url.startsWith('/servicios') || router.url.startsWith('/clientes') || router.url.startsWith('/produccion') || router.url.startsWith('/pagos') || router.url.startsWith('/inventario') || router.url.startsWith('/facturacion') || router.url.startsWith('/reportes') || router.url.startsWith('/auditoria') || router.url.startsWith('/empleados') || router.url.startsWith('/administrar-invitaciones') || router.url.startsWith('/invitar-cliente')" [attr.aria-controls]="moreOpen() ? 'mobile-more' : null" [attr.aria-expanded]="moreOpen()" (click)="toggleMore()"><img ngSrc="assets/mobile-settings.svg" width="20" height="20" alt="" />Más</button>
       </nav>
     </div>
   </div>

@@ -54,11 +54,28 @@ describe('Reports', () => {
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Resumen general');
-    expect(text).toContain('RD$160.00');
+    expect(text).toContain('DOP$160.00');
     expect(text).toContain('Clientes frecuentes');
     expect(text).toContain('Camisa');
     expect(text).toContain('El sistema no registra existencias ni niveles mínimos');
     expect(text).not.toContain('Inventario crítico0');
+    fixture.destroy();
+  });
+
+  it('distinguishes order margin from workshop-wide operating expenses', () => {
+    const fixture = TestBed.createComponent(Reports);
+    fixture.detectChanges();
+    http.expectOne((item) => item.url === `${base}/reports/executive`).flush({
+      ...report, production: { netSalesCents: 16000, directCostsCents: 6000, materialCostsCents: 3000,
+        laborCostsCents: 1000, externalCostsCents: 1000, otherCostsCents: 1000, workshopExpensesCents: 2500,
+        grossMarginCents: 10000, grossMarginPercent: 62.5 },
+    });
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('DOP$60.00');
+    expect(text).toContain('62.5 % sobre ventas sin ITBIS');
+    expect(text).toContain('DOP$25.00');
+    expect(text).toContain('no se filtra por cliente ni estado');
     fixture.destroy();
   });
 
@@ -115,7 +132,7 @@ describe('Reports', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('No pudimos cargar el resumen ejecutivo');
-    expect(element.textContent).not.toContain('RD$ 0.00');
+    expect(element.textContent).not.toContain('DOP$ 0.00');
     fixture.destroy();
   });
 

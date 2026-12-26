@@ -159,10 +159,6 @@ export class MeasurementDraft {
     return true;
   }
 
-  protected unavailable(section: string): void {
-    this.notice.set(`${section} todavía no está disponible.`);
-  }
-
   protected logout(): void {
     if (this.loggingOut() || !this.canLeave()) return;
     this.loggingOut.set(true);

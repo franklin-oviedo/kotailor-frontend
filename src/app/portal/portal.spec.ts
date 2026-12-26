@@ -9,6 +9,8 @@ import { PortalHome } from './portal-home';
 import { PortalMeasurements } from './portal-measurements';
 import { MeasurementDraft } from './measurement-draft';
 import { MeasurementSubmission } from './measurement-submission';
+import { PortalHeader } from './portal-header';
+import { AuthService } from '../auth/auth.service';
 
 describe('Portal del cliente', () => {
   const session = {
@@ -41,6 +43,24 @@ describe('Portal del cliente', () => {
     if (!isObservable(result)) throw new Error('Expected an observable guard');
     const access = firstValueFrom(result);
     http.expectOne('/api/auth/me').flush(session);
+    http.expectOne('/api/client/workshops').flush({ workshops: [{ id: 'customer-workshop' }], hasMore: false });
+    expect(await access).toBe(true);
+    http.verify();
+  });
+
+  it('allows a customer-only account without administrative memberships', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    const result = TestBed.runInInjectionContext(() => clientPortalGuard(router.routerState.snapshot.root, router.routerState.snapshot));
+    if (!isObservable(result)) throw new Error('Expected an observable guard');
+    const access = firstValueFrom(result);
+    http.expectOne('/api/auth/me').flush({
+      ...session,
+      workshops: [],
+      platformAdministrator: false,
+      canCreateWorkshop: false,
+    });
     http.expectOne('/api/client/workshops').flush({ workshops: [{ id: 'customer-workshop' }], hasMore: false });
     expect(await access).toBe(true);
     http.verify();
@@ -86,6 +106,7 @@ describe('Portal del cliente', () => {
       imports: [PortalAccess],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
+
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(PortalAccess);
     fixture.detectChanges();
@@ -93,6 +114,20 @@ describe('Portal del cliente', () => {
     http.expectOne('/api/auth/me').flush({}, { status: 401, statusText: 'Unauthorized' });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('a.google')?.getAttribute('href')).toBe('/api/auth/google/client');
+    http.verify();
+  });
+
+  it('explains why a session without workshop membership was rejected', () => {
+    TestBed.configureTestingModule({
+      imports: [PortalAccess],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(PortalAccess);
+    fixture.detectChanges();
+    http.expectOne('/api/auth/me').flush({ message: 'no_workshop' }, { status: 401, statusText: 'Unauthorized' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('no está asociada a una sastrería');
     http.verify();
   });
 
@@ -117,7 +152,7 @@ describe('Portal del cliente', () => {
     http.verify();
   });
 
-  it('requires workshop selection and explains unavailable actions', () => {
+  it('requires workshop selection and only links functional client actions', () => {
     TestBed.configureTestingModule({
       imports: [PortalHome],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -138,11 +173,10 @@ describe('Portal del cliente', () => {
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(element.querySelector('.welcome')?.textContent).toContain('Segunda sastrería');
-    expect(element.querySelector<HTMLAnchorElement>('a.action-card')?.getAttribute('href'))
-      .toContain('/portal/citas?taller=two');
-    element.querySelector<HTMLButtonElement>('button.action-card')!.click();
-    fixture.detectChanges();
-    expect(element.textContent).toContain('Crear orden de compra todavía no está disponible');
+    expect(Array.from(element.querySelectorAll<HTMLAnchorElement>('a.action-card')).map((link) => link.getAttribute('href')))
+      .toEqual(['/portal/medidas?taller=two', '/portal/catalogo?taller=two', '/portal/contacto?taller=two']);
+    expect(element.querySelector('button.action-card')).toBeNull();
+    expect(element.querySelector('a[href="/portal/citas?taller=two"]')).not.toBeNull();
     http.verify();
   });
 
@@ -159,7 +193,7 @@ describe('Portal del cliente', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.welcome')?.textContent).toContain('Sastrería');
-    const button = element.querySelector<HTMLButtonElement>('.user button')!;
+    const button = element.querySelector<HTMLButtonElement>('.user .logout')!;
     button.click();
     fixture.detectChanges();
     expect(button.disabled).toBe(true);
@@ -170,6 +204,28 @@ describe('Portal del cliente', () => {
     button.click();
     http.expectOne('/api/auth/logout').flush(null);
     expect(navigate).toHaveBeenCalledWith(['/portal']);
+    http.verify();
+  });
+
+  it('opens the read-only account profile in an app dialog', () => {
+    TestBed.configureTestingModule({
+      imports: [PortalHeader],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthService).restore().subscribe();
+    http.expectOne('/api/auth/me').flush(session);
+    const fixture = TestBed.createComponent(PortalHeader);
+    fixture.componentRef.setInput('userName', 'Usuario');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const dialog = element.querySelector<HTMLDialogElement>('dialog')!;
+    dialog.showModal = vi.fn();
+    element.querySelector<HTMLButtonElement>('.profile')!.click();
+    expect(dialog.showModal).toHaveBeenCalledOnce();
+    expect(dialog.textContent).toContain('test@example.invalid');
+    expect(dialog.querySelector('input')).toBeNull();
+    expect(element.querySelector('a[href="/clientes"]')).toBeNull();
     http.verify();
   });
 
@@ -211,6 +267,8 @@ describe('Portal del cliente', () => {
     expect(element.textContent).toContain('Versión 2 · Verificada por la sastrería');
     expect(element.textContent).toContain('75 cm');
     expect(element.textContent).toContain('Sin medidas verificadas');
+    expect(element.querySelector('a[href="/portal/medidas/two/shirts"]')?.textContent).toContain('Registrar mis medidas');
+    expect(element.querySelector('a[href="/portal/medidas/two/trousers"]')?.textContent).toContain('Editar mis medidas');
     expect(element.textContent).toContain('Borrador personal · No verificado');
     expect(element.textContent).toContain('02/01/2026 11:00');
     http.verify();
@@ -258,6 +316,23 @@ describe('Portal del cliente', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('cambió en otra sesión');
     expect(input.value).toBe('80');
     expect(fixture.componentInstance.canLeave()).toBe(false);
+    const dialog = element.querySelector<HTMLDialogElement>('main dialog')!;
+    dialog.showModal = vi.fn();
+    dialog.close = vi.fn();
+    element.querySelector<HTMLButtonElement>('aside button:last-child')!.click();
+    expect(dialog.showModal).toHaveBeenCalledOnce();
+    expect(input.value).toBe('80');
+    dialog.querySelector<HTMLButtonElement>('.secondary')!.click();
+    expect(input.value).toBe('80');
+    dialog.querySelector<HTMLButtonElement>('.primary')!.click();
+    http.expectOne(url).flush({
+      workshopName: 'Sastrería', garment: { id: 'trousers', label: 'Pantalón', fields: [
+        { key: 'waist', label: 'Cintura' }, { key: 'hip', label: 'Bacinete' },
+      ] }, revision: 2, measurements: { waist: 77 },
+    });
+    fixture.detectChanges();
+    expect(element.querySelector<HTMLInputElement>('#waist')!.value).toBe('77');
+    expect(fixture.componentInstance.canLeave()).toBe(true);
     http.verify();
   });
 
@@ -319,9 +394,8 @@ describe('Portal del cliente', () => {
     expect(element.textContent).toContain('Pendiente de revisión');
     expect(element.querySelector('details dl')?.textContent).toContain('72.5 cm');
     expect(element.textContent).not.toContain('Revisadas por la sastrería');
-    element.querySelector<HTMLButtonElement>('.actions .secondary')!.click();
-    fixture.detectChanges();
-    expect(element.querySelector('[role="status"]')?.textContent).toContain('todavía no está disponible');
+    expect(element.querySelector<HTMLAnchorElement>('.actions .secondary')?.getAttribute('href'))
+      .toBe('/portal/citas?taller=one');
     http.verify();
   });
 });

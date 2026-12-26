@@ -13,6 +13,18 @@ button { cursor: pointer; }
 :host(.embedded) .contact { padding: 0; border: 0; }
 .contact { padding: 18px; border: 1px solid #e2e9eb; border-radius: 9px; background: white; overflow-wrap: anywhere; }
 .contact p { margin-top: 8px; color: #61666a; font-size: 12px; }
+.edit-button { margin: 16px 12px 0 0; }
+.edit-profile { margin-top: 20px; }
+.edit-profile h3 { font-size: 15px; }
+.edit-profile > label:not(.confirmation) { margin-top: 12px; }
+.edit-profile > input, .edit-profile > select { box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 6px; padding: 10px; border: 1px solid #cfdadd; border-radius: 6px; background: white; color: #16343c; }
+.edit-profile .error { color: #9c2020; }
+dialog { box-sizing: border-box; width: min(94vw, 560px); max-height: 90vh; overflow-y: auto; padding: 24px; border: 0; border-radius: 9px; color: #16343c; }
+dialog::backdrop { background: rgb(0 0 0 / 55%); }
+dialog p { margin: 12px 0; color: #34495e; font-size: 13px; }
+dialog form input { box-sizing: border-box; width: 100%; min-height: 44px; margin: 8px 0 12px; padding: 10px; border: 1px solid #cfdadd; border-radius: 6px; }
+dialog form button { margin-bottom: 12px; }
+dialog .error { color: #9c2020; }
 .tabs { display: flex; flex-wrap: wrap; gap: 20px; margin: 24px 0; color: #61666a; font-size: 12px; }
 .tabs strong { padding-bottom: 6px; border-bottom: 3px solid #00a4b4; color: #005d74; }
 .garment-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; }

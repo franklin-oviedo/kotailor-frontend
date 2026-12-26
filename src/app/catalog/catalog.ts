@@ -5,6 +5,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Subject, combineLatest, debounceTime, startWith, switchMap, tap, catchError, EMPTY } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { Shell } from '../shell/shell';
+import { formatDop } from '../shared/money';
 
 enum CatalogCategory {
   Tailoring = 'tailoring',
@@ -53,7 +54,6 @@ export class Catalog {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly refresh = new Subject<void>();
-  private readonly currency = new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' });
   private readonly formHeading = viewChild<ElementRef<HTMLElement>>('formHeading');
   private readonly listHeading = viewChild<ElementRef<HTMLElement>>('listHeading');
   protected readonly workshop = this.auth.currentWorkshop();
@@ -158,7 +158,7 @@ export class Catalog {
   }
 
   protected formatPrice(cents: number): string {
-    return this.currency.format(cents / 100);
+    return formatDop(cents);
   }
 
   protected save(): void {

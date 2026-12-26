@@ -124,7 +124,7 @@
     @if (success()) { <p class="success" role="status">{{ success() }}</p> }
     <app-order-production-status [stages]="stages" [current]="order.status" [currentLabel]="status(order.status)" [responsible]="order.responsibleName" [delivery]="date(order.deliveryLocal)" />
     @if (workshop.role === roles.Owner || workshop.role === roles.Manager) {
-      <div class="status-actions list-toolbar" aria-label="Cambiar etapa de la orden">
+      <div class="status-actions list-toolbar" role="group" aria-label="Cambiar etapa de la orden">
         @if (previousStage(); as previous) { <button class="secondary" type="button" [disabled]="saving() || statusUncertain()" (click)="changeStatus(previous.value)">Volver a {{ previous.label }}</button> }
         @if (nextStage(); as next) { <button class="primary" type="button" [disabled]="saving() || statusUncertain()" (click)="changeStatus(next.value)">Marcar como {{ next.label }}</button> }
       </div>
@@ -172,6 +172,7 @@
       </section>
       @if (workshop.role === roles.Owner || workshop.role === roles.Manager) {
         <app-order-payments [workshopId]="workshop.id" [orderId]="order.id" />
+        <app-order-costs [workshopId]="workshop.id" [orderId]="order.id" />
       }
     </section>
   }

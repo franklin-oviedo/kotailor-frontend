@@ -15,6 +15,7 @@ type RequestKind = 'access' | 'information';
 })
 export class RequestForm implements OnInit {
   readonly kind = input.required<RequestKind>();
+  readonly planInterest = input<string | null>(null);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly saving = signal(false);
@@ -47,9 +48,15 @@ export class RequestForm implements OnInit {
       return;
     }
     const value = this.form.getRawValue();
+    const message = this.planInterest() && this.kind() === 'information'
+      ? `Consulta sobre ${this.planInterest()}.\n${value.message}` : value.message;
+    if (this.kind() === 'information' && message.length > 2000) {
+      this.error.set('La consulta, incluido el plan seleccionado, no puede superar 2000 caracteres.');
+      return;
+    }
     const body = this.kind() === 'access'
       ? { kind: 'access', workshopName: value.workshopName, contactName: value.contactName, email: value.email, phone: value.phone, address: value.address }
-      : { kind: 'information', contactName: value.contactName, email: value.email, phone: value.phone, message: value.message };
+      : { kind: 'information', contactName: value.contactName, email: value.email, phone: value.phone, message };
     this.error.set('');
     this.saving.set(true);
     this.http.post<{ sent: boolean; confirmationSent: boolean }>('/api/public/requests', body)

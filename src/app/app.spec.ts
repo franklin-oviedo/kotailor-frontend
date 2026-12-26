@@ -47,7 +47,7 @@ describe('Access', () => {
     );
   });
 
-  it('sends authenticated users to the home screen', async () => {
+  it('does not send authenticated users without workshop access to the home screen', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(Access);
     fixture.detectChanges();
@@ -58,6 +58,6 @@ describe('Access', () => {
       workshops: [],
     });
     fixture.detectChanges();
-    expect(navigate).toHaveBeenCalledWith(['/inicio']);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

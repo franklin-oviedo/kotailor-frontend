@@ -151,7 +151,7 @@ describe('Payments', () => {
     fixture.destroy();
   });
 
-  it('registers a payment on a manual invoice without an order and shows the aggregate customer balance', () => {
+  it.each([' RD$\u00a0309.80 ', ' DOP$\u00a0309.80 '])('registers a payment using %s and shows the aggregate customer balance', (amountText) => {
     const fixture = TestBed.createComponent(Payments);
     fixture.detectChanges();
     const load = (invoices: { id: string; number: number; customerName: string }[]) => {
@@ -189,7 +189,7 @@ describe('Payments', () => {
     fixture.detectChanges();
     http.expectNone(invoicePayments);
     expect(page.querySelector('[role="alert"]')?.textContent).toMatch(/hasta.*309\.80.*a esta factura/);
-    submit(' RD$\u00a0309.80 ');
+    submit(amountText);
     const payment = http.expectOne({ method: 'POST', url: invoicePayments });
     expect(payment.request.body).toMatchObject({ amountCents: 30980, kind: 'payment' });
     payment.flush({ id: 'payment-id' });
@@ -270,7 +270,7 @@ describe('Payments', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain('No pudimos cargar los cobros de la sastrería.');
-    expect(element.textContent).not.toContain('RD$ 0.00');
+    expect(element.textContent).not.toContain('DOP$ 0.00');
     fixture.destroy();
   });
 });

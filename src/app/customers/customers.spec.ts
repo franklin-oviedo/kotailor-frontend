@@ -139,6 +139,26 @@ describe('Customers', () => {
     expect(fixture.componentInstance.canLeave()).toBe(true);
   });
 
+  it('shows customer contact details and registration dates without inventing missing emails', async () => {
+    const fixture = TestBed.createComponent(Customers);
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    http.expectOne('/api/workshops/workshop-id/customers?search=&page=1&pageSize=10').flush({
+      customers: [
+        { id: 'first', name: 'Primero', phone: '8095550100', email: 'cliente@example.invalid', kind: 'person', createdAt: '2026-03-15T12:00:00Z' },
+        { id: 'second', name: 'Segundo', phone: '8095550101', email: null, kind: 'person', createdAt: '2026-03-16T12:00:00Z' },
+      ], hasMore: false,
+    });
+    fixture.detectChanges();
+    loadDetail('first');
+    fixture.detectChanges();
+    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('.customer-list li');
+    expect(rows[0].textContent).toContain('cliente@example.invalid');
+    expect(rows[0].textContent).toContain('15/03/2026');
+    expect(rows[1].textContent).toContain('Sin correo electrónico');
+    expect(rows[1].textContent).toContain('16/03/2026');
+  });
+
   it('cancels the previous detail request when selecting another customer while loading', async () => {
     const fixture = TestBed.createComponent(Customers);
     fixture.detectChanges();

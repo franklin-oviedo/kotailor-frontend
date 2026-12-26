@@ -1,5 +1,6 @@
 <app-portal-header [userName]="auth.session()?.user?.name || ''" [loggingOut]="loggingOut()"
-  (signOut)="logout()" (unavailable)="unavailable($event)" />
+  [workshopId]="selectedId()"
+  (signOut)="logout()" />
 <main>
   <h1 #heading tabindex="-1">Mis citas</h1>
   <p class="subtitle">Agenda y administra tus citas con la sastrería.</p>

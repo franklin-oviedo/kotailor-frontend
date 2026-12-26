@@ -1,0 +1,442 @@
+<app-shell>
+  @if (!workshop) {
+    <h1>Gastos e inventario</h1>
+    <p role="status">Selecciona una sastrería para consultar sus gastos e inventario.</p>
+  } @else if (!canManage) {
+    <h1>Gastos e inventario</h1>
+    <p role="status">Solo propietarios y encargados pueden gestionar gastos e inventario.</p>
+  } @else {
+    <div class="page-heading">
+      <div>
+        <h1>Gastos e inventario</h1>
+        <p>Registra gastos operativos y controla las existencias de materiales.</p>
+      </div>
+      <button class="secondary" type="button" [disabled]="loading()" (click)="reload()">Actualizar</button>
+    </div>
+
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (notice()) { <p class="success" role="status">{{ notice() }}</p> }
+
+    <div class="section-switch" role="tablist" aria-label="Gastos e inventario">
+      <button id="expenses-tab" role="tab" type="button" [attr.aria-selected]="section() === 'expenses'"
+        aria-controls="expenses-panel" (click)="setSection('expenses')">Gastos operativos</button>
+      <button id="inventory-tab" role="tab" type="button" [attr.aria-selected]="section() === 'inventory'"
+        aria-controls="inventory-panel" (click)="setSection('inventory')">Inventario y compras</button>
+    </div>
+
+    @if (section() === 'expenses') {
+      <section id="expenses-panel" role="tabpanel" aria-labelledby="expenses-tab" class="content-grid">
+        <article class="panel">
+          <h2>Categorías del taller</h2>
+          <p class="intro">Organiza los gastos operativos por categoría. Las compras de inventario se registran por separado.</p>
+          <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+            <label for="expense-category-name">Nueva categoría</label>
+            <div class="inline-form">
+              <input id="expense-category-name" formControlName="name" maxlength="100" placeholder="Ej. Servicios y mantenimiento" required />
+              <button class="primary" type="submit" [disabled]="saving()">Agregar</button>
+            </div>
+          </form>
+          @if (loading()) {
+            <p role="status">Cargando categorías…</p>
+          } @else if (!categories().length) {
+            <p class="empty" role="status">Aún no hay categorías. Crea una para comenzar.</p>
+          } @else {
+            <ul class="category-list">
+              @for (category of categories(); track category.id) {
+                <li>{{ category.name }}</li>
+              }
+            </ul>
+          }
+        </article>
+
+        <article class="panel">
+          <h2>Registrar gasto</h2>
+          <form [formGroup]="expenseForm" (ngSubmit)="saveExpense()">
+            <label for="expense-category">Categoría</label>
+            <select id="expense-category" formControlName="categoryId" required>
+              <option value="">Selecciona una categoría</option>
+              @for (category of categories(); track category.id) {
+                <option [value]="category.id">{{ category.name }}</option>
+              }
+            </select>
+            <div class="form-pair">
+              <div>
+                <label for="expense-date">Fecha</label>
+                <input id="expense-date" type="date" formControlName="occurredOn" required />
+              </div>
+              <div>
+                <label for="expense-amount">Importe (DOP)</label>
+                <input id="expense-amount" type="text" inputmode="decimal" formControlName="amount"
+                  placeholder="0.00" aria-describedby="expense-money-help" required />
+              </div>
+            </div>
+            <p id="expense-money-help" class="help">Usa punto y hasta dos decimales; no incluyas separadores de miles.</p>
+            <label for="expense-description">Descripción</label>
+            <input id="expense-description" formControlName="description" maxlength="500" required />
+            <div class="form-pair">
+              <div>
+                <label for="expense-supplier">Proveedor (opcional)</label>
+                <input id="expense-supplier" formControlName="supplierName" maxlength="200" />
+              </div>
+              <div>
+                <label for="expense-reference">Referencia (opcional)</label>
+                <input id="expense-reference" formControlName="reference" maxlength="120" />
+              </div>
+            </div>
+            <button class="primary full" type="submit" [disabled]="saving() || !categories().length">
+              {{ saving() ? 'Guardando…' : 'Registrar gasto' }}
+            </button>
+          </form>
+        </article>
+
+        <article class="panel wide">
+          <div class="section-heading">
+            <div><h2>Historial de gastos</h2><p class="intro">Los importes no incluyen pagos a proveedores de inventario.</p></div>
+          </div>
+          @if (loading()) {
+            <p role="status">Cargando gastos…</p>
+          } @else if (!expenses().length) {
+            <p class="empty" role="status">Todavía no hay gastos registrados.</p>
+          } @else {
+            <div class="record-list" role="table" aria-label="Historial de gastos">
+              <div class="record-row record-header" role="row">
+                <span role="columnheader">FECHA / CATEGORÍA</span>
+                <span role="columnheader">DESCRIPCIÓN</span>
+                <span role="columnheader">PROVEEDOR</span>
+                <strong role="columnheader">IMPORTE</strong>
+              </div>
+              @for (expense of expenses(); track expense.id) {
+                <div class="record-row" role="row">
+                  <span role="cell">{{ date(expense.occurredOn) }}<small>{{ expense.categoryName }}</small></span>
+                  <span role="cell">{{ expense.description }} @if (expense.reference) { <small>Ref. {{ expense.reference }}</small> }</span>
+                  <span role="cell">{{ expense.supplierName || '—' }}</span>
+                  <strong role="cell">{{ money(expense.amountCents) }}</strong>
+                </div>
+              }
+            </div>
+          }
+        </article>
+      </section>
+    } @else {
+      <section id="inventory-panel" role="tabpanel" aria-labelledby="inventory-tab" class="inventory-content">
+        <article class="panel">
+          <h2>Nuevo material y unidades de compra</h2>
+          <p class="intro">Las conversiones se definen por material y solo se permiten dentro de su familia de unidades.</p>
+          <form [formGroup]="materialForm" (ngSubmit)="saveMaterial()">
+            <div class="form-pair">
+              <div>
+                <label for="material-name">Nombre del material</label>
+                <input id="material-name" formControlName="name" maxlength="120" placeholder="Ej. Lino" required />
+              </div>
+              <div>
+                <label for="material-base-unit">Unidad base</label>
+                <select id="material-base-unit" formControlName="baseUnitCode" (change)="changeBaseUnit($event)">
+                  @for (unit of allUnits; track unit.code) {
+                    @if (unit.code !== 'package') { <option [value]="unit.code">{{ unit.label }}</option> }
+                  }
+                </select>
+              </div>
+            </div>
+            <fieldset class="unit-builder">
+              <legend>Presentaciones para comprar</legend>
+              <div class="unit-add-row">
+                <label>
+                  <span>Unidad</span>
+                  <select [value]="newUnitCode()" (change)="setNewUnitCode($event)">
+                    @for (unit of purchaseUnitChoices(); track unit.code) {
+                      <option [value]="unit.code">{{ unit.label }}</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  <span>Nombre de presentación</span>
+                  <input [value]="unitLabelInput" (input)="setUnitLabel($event)" maxlength="80"
+                    placeholder="Ej. Rollo de 10 m" />
+                </label>
+                @if (newUnitCode() === 'package') {
+                  <label>
+                    <span>Equivalencia a unidad base</span>
+                    <input [value]="packageFactorInput" (input)="setPackageFactor($event)" inputmode="decimal"
+                      placeholder="Ej. 10" />
+                  </label>
+                }
+                <button class="secondary" type="button" (click)="addPurchaseUnit()">Agregar unidad</button>
+              </div>
+              @if (purchaseUnits().length) {
+                <ul class="unit-list">
+                  @for (unit of purchaseUnits(); track $index) {
+                    <li>
+                      <span>{{ unit.label }} · {{ unit.unitCode === 'package' ? unit.factorToBase : 'conversión estándar' }} {{ materialForm.controls.baseUnitCode.value }}</span>
+                      <button class="text-button" type="button" (click)="removePurchaseUnit($index)" [attr.aria-label]="'Quitar ' + unit.label">Quitar</button>
+                    </li>
+                  }
+                </ul>
+              }
+            </fieldset>
+            <button class="primary" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Crear material' }}</button>
+          </form>
+        </article>
+
+        <article class="panel">
+          <h2>Recepción de compra</h2>
+          <p class="intro">La recepción actualiza existencias; no crea un gasto operativo ni un pago al proveedor.</p>
+          @if (!materials().length) {
+            <p class="empty" role="status">Crea un material antes de registrar una recepción.</p>
+          } @else {
+            <form (submit)="$event.preventDefault(); saveReceipt()">
+              <div class="form-pair">
+                <label for="receipt-date">Fecha de recepción</label>
+                <input id="receipt-date" type="date" [value]="receiptDate()" (input)="setReceiptDate($event)" required />
+              </div>
+              <div class="form-pair">
+                <label for="receipt-supplier">Proveedor (opcional)</label>
+                <input id="receipt-supplier" [value]="receiptSupplier()" (input)="setReceiptSupplier($event)" maxlength="200" />
+                <label for="receipt-document">Documento (opcional)</label>
+                <input id="receipt-document" [value]="receiptDocument()" (input)="setReceiptDocument($event)" maxlength="120" />
+              </div>
+              <div class="receipt-lines">
+                @for (line of receiptLines(); track line.lineId; let index = $index) {
+                  <fieldset class="receipt-line">
+                    <legend>Línea {{ index + 1 }}</legend>
+                    <div class="form-pair">
+                      <label [for]="'receipt-material-' + index">Material</label>
+                      <select [id]="'receipt-material-' + index" [value]="line.materialId"
+                        (change)="setReceiptLineMaterial(index, inputValue($event))">
+                        @for (material of materials(); track material.id) { <option [value]="material.id">{{ material.name }}</option> }
+                      </select>
+                      <label [for]="'receipt-unit-' + index">Unidad de compra</label>
+                      <select [id]="'receipt-unit-' + index" [value]="line.unitId"
+                        (change)="updateReceiptLine(index, 'unitId', inputValue($event))">
+                        @for (unit of lineUnits(line); track unit.id) { <option [value]="unit.id">{{ unit.label }}</option> }
+                      </select>
+                    </div>
+                    <div class="form-pair three">
+                      <label [for]="'receipt-quantity-' + index">Cantidad
+                        <input [id]="'receipt-quantity-' + index" [value]="line.quantity" (input)="updateReceiptLine(index, 'quantity', inputValue($event))"
+                          inputmode="decimal" required />
+                      </label>
+                      <label [for]="'receipt-price-' + index">Precio por unidad (DOP)
+                        <input [id]="'receipt-price-' + index" [value]="line.unitPrice" (input)="updateReceiptLine(index, 'unitPrice', inputValue($event))"
+                          inputmode="decimal" placeholder="0.00" required />
+                      </label>
+                      <label [for]="'receipt-discount-' + index">Descuento (DOP)
+                        <input [id]="'receipt-discount-' + index" [value]="line.discount" (input)="updateReceiptLine(index, 'discount', inputValue($event))"
+                          inputmode="decimal" placeholder="0.00" />
+                      </label>
+                    </div>
+                    <div class="form-pair">
+                      <label [for]="'receipt-tax-' + index">Impuesto informado (DOP, opcional)
+                        <input [id]="'receipt-tax-' + index" [value]="line.tax" (input)="updateReceiptLine(index, 'tax', inputValue($event))"
+                          inputmode="decimal" placeholder="0.00" />
+                      </label>
+                      @if (line.tax.trim()) {
+                        <label class="checkbox" [for]="'receipt-tax-included-' + index">
+                          <input [id]="'receipt-tax-included-' + index" type="checkbox"
+                            [checked]="line.taxIncludedInInventoryCost"
+                            (change)="updateReceiptLine(index, 'taxIncludedInInventoryCost', checked($event))" />
+                          Incluir el impuesto informado en el costo de inventario
+                        </label>
+                      }
+                    </div>
+                    @if (receiptLines().length > 1) {
+                      <button class="text-button" type="button" (click)="removeReceiptLine(index)">Quitar línea</button>
+                    }
+                  </fieldset>
+                }
+                <button class="secondary" type="button" (click)="addReceiptLine()">+ Agregar línea</button>
+              </div>
+              <fieldset class="charge-box">
+                <legend>Cargo adicional (opcional)</legend>
+                <div class="form-pair">
+                  <label for="receipt-charge-description">Descripción</label>
+                  <input id="receipt-charge-description" [value]="chargeDescription()" (input)="setChargeDescription($event)"
+                    maxlength="200" placeholder="Flete, empaque…" />
+                  <label for="receipt-charge-amount">Importe (DOP)</label>
+                  <input id="receipt-charge-amount" [value]="chargeAmount()" (input)="setChargeAmount($event)"
+                    inputmode="decimal" placeholder="0.00" />
+                </div>
+                <p class="help">El cargo se distribuye exactamente por mayores residuos sobre los subtotales netos de las líneas.</p>
+              </fieldset>
+              @if (purchasePreview(); as preview) {
+                <div class="preview" aria-label="Vista previa de costos">
+                  <h3>Vista previa de asignaciones</h3>
+                  @for (line of preview.lines; track line.id; let index = $index) {
+                    <p>Línea {{ index + 1 }}: subtotal {{ money(line.subtotalCents) }} · cargo {{ money(line.chargeCents) }} · costo de inventario {{ money(line.inventoryCostCents) }}</p>
+                  }
+                  <strong>Total de recepción: {{ money(preview.totalCents) }}</strong>
+                </div>
+              } @else {
+                <p class="help" role="status">Completa los importes para ver la distribución exacta del cargo.</p>
+              }
+              <button class="primary full" type="submit" [disabled]="saving() || !purchasePreview()">
+                {{ saving() ? 'Confirmando…' : 'Confirmar recepción' }}
+              </button>
+            </form>
+          }
+        </article>
+
+        <article class="panel wide">
+          <h2>Existencias por material</h2>
+          @if (loading()) {
+            <p role="status">Cargando inventario…</p>
+          } @else if (!materials().length) {
+            <p class="empty" role="status">Aún no hay materiales registrados.</p>
+          } @else {
+            <div class="record-list" role="table" aria-label="Existencias de materiales">
+              <div class="record-row inventory-header" role="row">
+                <span role="columnheader">MATERIAL</span><span role="columnheader">UNIDAD / EXISTENCIA</span>
+                <span role="columnheader">COSTO PROMEDIO / UNIDAD BASE</span><span role="columnheader">HISTORIAL</span>
+              </div>
+              @for (material of materials(); track material.id) {
+                <div class="record-row inventory-row" role="row">
+                  <strong role="cell">{{ material.name }}</strong>
+                  <span role="cell">{{ material.baseUnitCode }} · {{ material.balance }}</span>
+                  <span role="cell">{{ money(material.averageCostCentsPerBaseUnit) }} / {{ material.baseUnitCode }}</span>
+                  <span role="cell"><button class="text-button" type="button" (click)="selectMaterial(material.id)">Ver movimientos</button></span>
+                </div>
+              }
+            </div>
+          }
+        </article>
+
+        @if (activeMaterial(); as material) {
+          <article class="panel wide">
+            <div class="section-heading">
+              <div><h2>Ajuste compensatorio: {{ material.name }}</h2><p class="intro">Las salidas normales preservan el costo promedio. Los movimientos vinculados revierten una sola vez la cantidad y el costo originales.</p></div>
+              <button class="text-button" type="button" (click)="selectMaterial('')">Cerrar</button>
+            </div>
+            <div class="adjustment-form">
+              <label for="adjust-direction">Movimiento</label>
+              <select id="adjust-direction" [value]="adjustmentDirection()" [disabled]="!!correctionMovementId()" (change)="setAdjustmentDirection($event)">
+                <option value="out">Salida</option><option value="in">Entrada</option>
+              </select>
+              <label for="adjust-quantity">Cantidad</label>
+              <input id="adjust-quantity" [value]="adjustmentQuantity()" [readOnly]="!!correctionMovementId()" (input)="setAdjustmentQuantity($event)" inputmode="decimal" />
+              <label for="adjust-unit">Unidad</label>
+              <select id="adjust-unit" [value]="adjustmentUnitId() || material.units[0]?.id" [disabled]="!!correctionMovementId()"
+                (change)="setAdjustmentUnitId(inputValue($event))">
+                @for (unit of material.units; track unit.id) { <option [value]="unit.id">{{ unit.label }}</option> }
+              </select>
+              @if (adjustmentDirection() === 'in' && !correctionMovementId()) {
+                <label for="adjust-cost">Costo total de adquisición (DOP)</label>
+                <input id="adjust-cost" [value]="adjustmentCost()" (input)="setAdjustmentCost($event)" inputmode="decimal" />
+              }
+              <label for="adjust-reason">Motivo</label>
+              <input id="adjust-reason" [value]="adjustmentReason()" (input)="setAdjustmentReason($event)" maxlength="300" />
+              <label for="adjust-correction">Corrige movimiento (opcional)</label>
+              <select id="adjust-correction" [value]="correctionMovementId()" (change)="setCorrectionMovement($event)">
+                <option value="">Sin vínculo específico</option>
+                @for (movement of movements(); track movement.id) {
+                  @if (!movement.correctedByMovementId) {
+                    <option [value]="movement.id">{{ movementLabel(movement.kind) }} · {{ date(movement.createdAt) }} · {{ movement.quantityBase }} {{ material.baseUnitCode }}</option>
+                  }
+                }
+              </select>
+              <button class="primary" type="button" [disabled]="saving()" (click)="saveAdjustment()">Registrar ajuste</button>
+            </div>
+            <h3>Movimientos append-only</h3>
+            @if (movementsLoading()) { <p role="status">Cargando movimientos…</p> }
+            @else if (!movements().length) { <p class="empty" role="status">No hay movimientos registrados para este material.</p> }
+            @else {
+              <div class="record-list" role="table" aria-label="Historial de movimientos de inventario">
+                <div class="record-row movement-header" role="row">
+                  <span role="columnheader">FECHA / TIPO</span><span role="columnheader">CANTIDAD / SALDO</span>
+                  <span role="columnheader">COSTO TOTAL</span><span role="columnheader">MOTIVO / USUARIO</span>
+                </div>
+                @for (movement of movements(); track movement.id) {
+                  <div class="record-row movement-row" role="row">
+                    <span role="cell">{{ date(movement.createdAt) }}<small>{{ movementLabel(movement.kind) }}</small></span>
+                    <span role="cell">{{ movement.quantityBase }} {{ material.baseUnitCode }}<small>Saldo: {{ movement.balanceAfter }}</small></span>
+                    <span role="cell">{{ money(movement.totalCostCents) }}</span>
+                    <span role="cell">{{ movement.reason || (movement.receiptId ? 'Recepción' : '—') }}<small>{{ correctionLabel(movement) || movement.createdBy }}</small>
+                      @if (correctionLabel(movement)) { <small>{{ movement.createdBy }}</small> }
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </article>
+        }
+
+        <article class="panel wide">
+          <h2>Historial de recepciones y pagos</h2>
+          @if (loading()) {
+            <p role="status">Cargando recepciones…</p>
+          } @else if (!receipts().length) {
+            <p class="empty" role="status">Todavía no hay recepciones de inventario.</p>
+          } @else {
+            <div class="record-list" role="table" aria-label="Recepciones y saldo de proveedor">
+              <div class="record-row receipt-header" role="row">
+                <span role="columnheader">FECHA / DOCUMENTO</span><span role="columnheader">PROVEEDOR</span>
+                <span role="columnheader">TOTAL / PAGADO</span><span role="columnheader">SALDO / HISTORIAL</span>
+              </div>
+              @for (receipt of receipts(); track receipt.id) {
+                <div class="record-row receipt-row" role="row">
+                  <span role="cell">{{ date(receipt.receivedOn) }}<small>{{ receipt.documentReference || 'Sin documento' }}</small></span>
+                  <span role="cell">{{ receipt.supplierName || 'Sin proveedor' }}</span>
+                  <span role="cell">{{ money(receipt.totalCents) }}<small>Pagado: {{ money(receipt.paidCents) }}</small></span>
+                  <span role="cell">{{ money(receipt.balanceCents) }}
+                    <button class="text-button" type="button" (click)="openReceipt(receipt.id)">Detalle y pagos</button>
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        </article>
+
+        @if (detailLoading()) { <p role="status">Cargando detalle de recepción…</p> }
+        @if (receiptDetail(); as detail) {
+          <article class="panel wide" aria-labelledby="receipt-detail-heading">
+            <div class="section-heading">
+              <div><h2 id="receipt-detail-heading">Detalle de recepción · {{ date(detail.receivedOn) }}</h2>
+                <p class="intro">{{ detail.supplierName || 'Proveedor no indicado' }} · Total {{ money(detail.totalCents) }} · Pendiente {{ money(detail.totalCents - detail.paidCents) }}</p>
+              </div>
+              <button class="text-button" type="button" (click)="closeReceipt()">Cerrar detalle</button>
+            </div>
+            <div class="record-list" role="table" aria-label="Líneas inmutables de recepción">
+              <div class="record-row detail-header" role="row">
+                <span role="columnheader">MATERIAL / UNIDAD</span><span role="columnheader">CANTIDAD BASE</span>
+                <span role="columnheader">IMPUESTO</span><span role="columnheader">COSTO INVENTARIO</span>
+              </div>
+              @for (line of detail.lines; track line.id) {
+                <div class="record-row detail-row" role="row">
+                  <span role="cell">{{ line.materialName }}<small>{{ line.quantity }} {{ line.unitLabel }} · {{ money(line.unitPriceCents) }} por unidad · descuento {{ money(line.discountCents) }} · subtotal {{ money(line.subtotalCents) }}</small></span>
+                  <span role="cell">{{ line.baseQuantity }}</span>
+                  <span role="cell">{{ line.taxCents === null ? '—' : money(line.taxCents) }}<small>{{ receiptTaxCost(line) }} · Cargo asignado {{ money(line.additionalChargeCents) }}</small></span>
+                  <strong role="cell">{{ money(line.inventoryCostCents) }}</strong>
+                </div>
+              }
+            </div>
+            <div class="payment-history">
+              <div><h3>Pagos registrados</h3>
+                @if (!detail.payments.length) { <p class="help">Aún no hay pagos para esta recepción.</p> }
+                @else {
+                  <ul>
+                    @for (payment of detail.payments; track payment.id) {
+                      <li>{{ date(payment.createdAt) }} · {{ money(payment.amountCents) }} · {{ methodLabel(payment.method) }}
+                        @if (payment.reference) { · {{ payment.reference }} } · {{ payment.createdBy }}</li>
+                    }
+                  </ul>
+                }
+              </div>
+              <form class="payment-form" (submit)="$event.preventDefault(); savePayment()">
+                <h3>Registrar pago parcial</h3>
+                <label for="supplier-payment-amount">Monto (DOP)</label>
+                <input id="supplier-payment-amount" [value]="paymentAmount()" (input)="setPaymentAmount($event)" inputmode="decimal" placeholder="0.00" />
+                <label for="supplier-payment-method">Método</label>
+                <select id="supplier-payment-method" [value]="paymentMethod()" (change)="setPaymentMethod($event)">
+                  @for (method of paymentMethods; track method.value) { <option [value]="method.value">{{ method.label }}</option> }
+                </select>
+                <label for="supplier-payment-reference">Referencia (opcional)</label>
+                <input id="supplier-payment-reference" [value]="paymentReference()" (input)="setPaymentReference($event)" maxlength="120" />
+                <button class="primary full" type="submit" [disabled]="saving() || detail.totalCents <= detail.paidCents">
+                  {{ saving() ? 'Guardando…' : 'Registrar pago' }}
+                </button>
+              </form>
+            </div>
+          </article>
+        }
+      </section>
+    }
+  }
+</app-shell>

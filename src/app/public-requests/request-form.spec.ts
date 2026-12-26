@@ -46,7 +46,7 @@ describe('Public request form', () => {
     request.flush({ sent: true, confirmationSent: true });
     fixture.detectChanges();
     expect(element.textContent).toContain('Solicitud enviada');
-    expect(element.textContent).toContain('requiere una invitación');
+    expect(element.textContent).toContain('Un administrador podrá revisarla y contactarte');
     expect(element.textContent).toContain('Enviamos una confirmación a tu correo');
     http.verify();
   });
@@ -88,6 +88,36 @@ describe('Public request form', () => {
     fixture.detectChanges();
     expect(element.textContent).toContain('No pudimos confirmar el envío');
     expect(element.querySelector<HTMLTextAreaElement>('#request-message')!.value).toBe('Deseo más información');
+    http.verify();
+  });
+
+  it('includes the selected plan in the information request without losing the user message', () => {
+    const { fixture, element, fill, submit, http } = setup('information');
+    fixture.componentRef.setInput('planInterest', 'Professional (anual)');
+    fixture.detectChanges();
+    fill('request-contact', 'Persona Prueba');
+    fill('request-email', 'person@example.invalid');
+    fill('request-phone', '809-555-0101');
+    fill('request-message', 'Deseo más información');
+    submit();
+    const request = http.expectOne('/api/public/requests');
+    expect(request.request.body.message).toBe('Consulta sobre Professional (anual).\nDeseo más información');
+    request.flush({ sent: true, confirmationSent: true });
+    http.verify();
+  });
+
+  it('reports when the message and plan exceed the supported request size', () => {
+    const { fixture, element, fill, submit, http } = setup('information');
+    fixture.componentRef.setInput('planInterest', 'Professional (anual)');
+    fixture.detectChanges();
+    fill('request-contact', 'Persona Prueba');
+    fill('request-email', 'person@example.invalid');
+    fill('request-phone', '809-555-0101');
+    fill('request-message', 'a'.repeat(2000));
+    submit();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('no puede superar 2000 caracteres');
+    http.expectNone('/api/public/requests');
     http.verify();
   });
 });

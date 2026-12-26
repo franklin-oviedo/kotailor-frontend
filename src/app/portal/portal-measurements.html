@@ -1,5 +1,6 @@
 <app-portal-header [userName]="auth.session()?.user?.name || ''" [loggingOut]="loggingOut()"
-  (signOut)="logout()" (unavailable)="unavailable($event)" />
+  [workshopId]="selectedId()" [workshopName]="selectedWorkshop()?.name || ''"
+  (signOut)="logout()" />
 <main>
   <h1>Mis medidas</h1>
   <p class="subtitle">Tus fichas, organizadas por tipo de prenda.</p>
@@ -8,7 +9,7 @@
   } @else if (error() && !selectedId()) {
     <p class="error" role="alert">{{ error() }} <button type="button" class="text-button" (click)="loadWorkshops()">Reintentar</button></p>
   } @else if (workshops().length === 0) {
-    <p class="status">Aún no tienes una sastrería vinculada. Solicita una invitación a tu sastrería.</p>
+    <p class="status">Aún no tienes una sastrería vinculada. Consulta tu vinculación con la administración de la sastrería.</p>
     <a routerLink="/ayuda">Centro de ayuda →</a>
   } @else {
     @if (workshops().length > 1) {
@@ -50,15 +51,15 @@
                   @for (field of garment.fields; track field.key) {
                     <div><dt>{{ field.label }}</dt><dd>{{ record.measurements[field.key] }} cm</dd></div>
                   }
-                  <a class="draft-link" [routerLink]="['/portal/medidas', selectedId(), garment.id]">
-                    {{ hasDraft(garment.id) ? 'Editar borrador' : 'Crear borrador' }} →
-                  </a>
                 </dl>
               </details>
             } @else {
               <p class="verified">Sin medidas verificadas</p>
               <p class="date">La sastrería aún no ha registrado una ficha para esta prenda.</p>
             }
+            <a class="draft-link" [routerLink]="['/portal/medidas', selectedId(), garment.id]">
+              {{ hasDraft(garment.id) ? 'Editar mis medidas' : 'Registrar mis medidas' }} →
+            </a>
           </section>
         }
       </div>

@@ -1,0 +1,69 @@
+<app-portal-header [userName]="auth.session()?.user?.name || ''" [loggingOut]="loggingOut()"
+  [workshopId]="workshop()?.id || ''" [workshopName]="workshop()?.name || ''" (signOut)="logout()" />
+<main>
+  <h1>Catálogo de prendas y servicios</h1>
+  <p class="subtitle">Conoce lo que ofrece tu sastrería. Este catálogo es de consulta; no realiza pedidos ni cobros.</p>
+  <app-portal-workshop-picker (selected)="selectWorkshop($event)" />
+  @if (workshop(); as selected) {
+    <h2 class="workshop-name">{{ selected.name }}</h2>
+    <form class="filters" [formGroup]="filters" (ngSubmit)="apply()" novalidate>
+      <div>
+        <label for="catalog-search">Buscar por nombre</label>
+        <input id="catalog-search" type="search" formControlName="search" maxlength="120"
+          [attr.aria-invalid]="filters.controls.search.touched && filters.controls.search.invalid"
+          [attr.aria-describedby]="filters.controls.search.touched && filters.controls.search.invalid ? 'search-error' : null" />
+        @if (filters.controls.search.touched && filters.controls.search.invalid) {
+          <p class="error" id="search-error">Usa un máximo de 120 caracteres.</p>
+        }
+      </div>
+      <div>
+        <label for="catalog-category">Categoría</label>
+        <select id="catalog-category" formControlName="category">
+          <option value="">Todas las categorías</option>
+          @for (category of categories(); track category) { <option [value]="category">{{ labels[category] }}</option> }
+        </select>
+      </div>
+      <button class="primary" type="submit" [disabled]="loading()">Aplicar filtros</button>
+    </form>
+    @if (loading()) {
+      <p class="status" role="status">Cargando catálogo…</p>
+    } @else if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+      <button class="secondary" type="button" (click)="load()">Reintentar</button>
+    } @else if (data(); as result) {
+      @if (!result.items.length) {
+        <section class="empty">
+          <h2>{{ result.categories.length ? 'No encontramos coincidencias' : 'Aún no hay prendas ni servicios en el catálogo' }}</h2>
+          <p>{{ result.categories.length ? 'Prueba con otro nombre o selecciona todas las categorías.' : 'La sastrería todavía no ha publicado servicios. Puedes consultar sus datos en Contacto.' }}</p>
+        </section>
+      } @else {
+        <p class="status" role="status">{{ result.pagination.total }} resultados · Importes en pesos dominicanos (DOP).</p>
+        <div class="cards">
+          @for (item of result.items; track item.id) {
+            <article class="card">
+              <p class="category">{{ labels[item.category] }}</p>
+              <h2>{{ item.name }}</h2>
+              <p class="price">{{ money(item.basePriceCents) }}</p>
+              <p class="muted">Precio base por unidad, sin impuestos.</p>
+              <details>
+                <summary>Ver detalles de {{ item.name }}</summary>
+                <dl>
+                  <div><dt>Categoría</dt><dd>{{ labels[item.category] }}</dd></div>
+                  <div><dt>Tratamiento registrado por la sastrería</dt><dd>{{ item.taxTreatment === 'taxable' ? 'Gravado con ITBIS' : 'Exento' }}</dd></div>
+                  <div><dt>Fichas de medidas requeridas</dt><dd>
+                    @for (garment of item.measurementGarments; track garment; let last = $last) {
+                      {{ garmentLabel(garment) }}{{ last ? '' : ', ' }}
+                    } @empty { No requiere fichas de medidas. }
+                  </dd></div>
+                </dl>
+              </details>
+            </article>
+          }
+        </div>
+      }
+      <app-pagination [info]="result.pagination" [busy]="loading()" label="Paginación del catálogo" (change)="load($event)" />
+      <p class="footnote">La disponibilidad y el precio final se confirman con la sastrería. El catálogo no registra existencias.</p>
+    }
+  }
+  @if (logoutError()) { <p class="error" role="alert">{{ logoutError() }}</p> }
+</main>

@@ -9,8 +9,10 @@ import { AuthService, MembershipRole } from '../auth/auth.service';
 import { Shell } from '../shell/shell';
 import { OrderProductionStatus } from './order-production-status';
 import { OrderPayments } from './order-payments';
+import { OrderCosts } from './order-costs';
 import { TAX_RATE_PATTERN } from './tax-rate';
 import { OrderStatus, orderDeliveryDate, orderNumber, orderStatusLabel } from './order-display';
+import { formatDop } from '../shared/money';
 
 enum View {
   List = 'list',
@@ -48,7 +50,7 @@ interface VersionResponse { versions: Version[]; hasMore: boolean }
 
 @Component({
   selector: 'app-orders',
-  imports: [KeyValuePipe, ReactiveFormsModule, RouterLink, Shell, OrderProductionStatus, OrderPayments, Pagination],
+  imports: [KeyValuePipe, ReactiveFormsModule, RouterLink, Shell, OrderProductionStatus, OrderPayments, OrderCosts, Pagination],
   templateUrl: './orders.html',
   styleUrl: './orders.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,7 +67,6 @@ export class Orders {
   private readonly refreshPage = new Subject<void>();
   private page = initialPage;
   private pendingRequest: { fingerprint: string; id: string } | null = null;
-  private readonly formatter = new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' });
   protected readonly workshop = this.auth.currentWorkshop();
   protected readonly view = signal(View.List);
   protected readonly views = View;
@@ -182,7 +183,7 @@ export class Orders {
     const [whole, fraction = ''] = value.split('.');
     return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
   }
-  protected money(cents: number): string { return this.formatter.format(cents / 100); }
+  protected money(cents: number): string { return formatDop(cents); }
   protected readonly orderNumber = orderNumber;
   protected readonly date = orderDeliveryDate;
   protected readonly status = orderStatusLabel;

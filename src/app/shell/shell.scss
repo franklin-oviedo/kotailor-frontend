@@ -22,7 +22,7 @@ nav { display: flex; flex-direction: column; }
 .user-copy { display: grid; gap: 2px; }
 .user-copy small { color: #61666a; font-size: .85em; }
 .user-menu { position: relative; }
-.user-menu-trigger { min-width: 24px; padding: 4px; border: 0; background: transparent; color: #61666a; }
+.user-menu-trigger { width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #61666a; }
 .user-menu-popover { position: absolute; z-index: 4; top: calc(100% + 8px); right: 0; min-width: 150px; padding: 6px; border: 1px solid #e2e9eb; border-radius: 7px; background: white; box-shadow: 0 4px 16px #16343c26; }
 .user-menu-popover button { width: 100%; padding: 10px; border: 0; background: transparent; color: #005d74; text-align: left; }
 .mobile-workshop-label { display: none; }

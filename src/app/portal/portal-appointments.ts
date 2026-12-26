@@ -257,8 +257,6 @@ export class PortalAppointments {
     }).format(new Date(value));
   }
 
-  protected unavailable(section: string): void { this.notice.set(`${section} todavía no está disponible.`); }
-
   protected logout(): void {
     if (this.loggingOut()) return;
     this.loggingOut.set(true);

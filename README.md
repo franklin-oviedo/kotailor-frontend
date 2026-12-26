@@ -11,22 +11,75 @@ Los enlaces anteriores de error OAuth a `/?authError=...` se redirigen al acceso
 conservando el mensaje. La landing no requiere una sesión ni consulta datos del negocio.
 El formulario informativo de la landing y la solicitud de acceso del modal de
 `/acceso` envían mensajes distintos al buzón configurado en el backend. La
-solicitud no concede acceso: un administrador debe revisarla y compartir una
-invitación. La configuración de Zoho Mail y las migraciones están documentadas
+solicitud no concede acceso: un administrador debe revisarla. La configuración
+de Zoho Mail y las migraciones están documentadas
 en el backend; hasta configurarlas, los formularios muestran un error de envío.
 
-El acceso con Google está integrado con el backend NestJS y PostgreSQL. Tras
-iniciar sesión, la navegación al área de sastrerías exige una membresía, permiso
-para crear un taller o administración de plataforma. Si no existe autorización,
-la pantalla de acceso informa que se necesita una invitación. Las invitaciones
-de administradores permiten asociarse a un taller o crear uno cuando se recibe
-autorización. Si una cuenta pertenece a varios talleres, debe seleccionar uno;
+La landing presenta los precios oficiales propuestos en USD para Starter
+(25/250), Professional (50/500) y Business (95/950), mensuales/anuales.
+Professional aparece recomendado. La referencia DOP usa 62 por USD como
+ejemplo explícito, no como tasa vigente o de PayPal. Al consultar un plan se
+incluyen el plan y período en el formulario informativo existente; no se
+contrata ni activa una suscripción. Starter conserva el límite actual de dos
+miembros. El motor comercial, las restricciones por plan, la prueba, la tasa
+administrada, los pagos y la contratación siguen pendientes.
+
+El centro de ayuda en `/ayuda` describe los requisitos de autorización para iniciar
+sesión, la solicitud pública de acceso, los permisos por rol y las funciones
+disponibles, incluidos pagos y reportes. Distingue las invitaciones administrativas
+de las vinculaciones independientes de clientes; enlaza soporte,
+términos y privacidad sin requerir autenticación.
+
+Los textos de `/terminos` y `/privacidad` son borradores para revisión legal y
+describen la contratación mediante cotización y el contacto
+`soporte@kolectiv.com.do`. La política funcional propuesta contempla revisión
+de clientes inactivos a los 24 meses y conservación diferenciada, sujeta a
+validación legal; los mecanismos de conservación y supresión no están completos
+ni hay borrado automático. La identificación legal completa y el domicilio comercial siguen
+sin aportarse y el RNC está en trámite; no se presenta la publicación como
+certificación de cumplimiento. Deben verificarse los contratos, regiones y
+garantías de las transferencias internacionales con los proveedores efectivos.
+Los documentos enlazan las fuentes oficiales de la Constitución (art. 44),
+la Ley 172-13 y las orientaciones de Pro Consumidor sobre la Ley 358-05.
+El procedimiento manual debe respetar los plazos legales de atención: la
+publicación no implementa por sí sola el consentimiento documentado, la
+supresión en proveedores/copias ni el registro de contratos de adhesión que
+pueda corresponder. La revisión de fuentes no fue una comprobación exhaustiva
+de reformas o resoluciones posteriores; se mantiene necesaria la validación
+jurídica local y operativa antes de presentar el servicio como conforme.
+
+El acceso con Google está integrado con el backend NestJS y PostgreSQL. Para
+iniciar sesión es obligatorio pertenecer a una sastrería; sin membresía no se
+crea una sesión y se muestra el formulario de solicitud. Esta restricción
+también aplica al portal de clientes y a los administradores sin membresía; los
+flujos de invitación y acceso root están pendientes de refinamiento. Si una cuenta
+pertenece a varios talleres, debe seleccionar uno;
 puede cambiarlo desde la cabecera. La selección se mantiene durante la sesión
 de la aplicación y se solicita de nuevo al recargar la página. Los enlaces de
-invitación se comparten manualmente y caducan a las 168 horas.
-Los administradores y encargados pueden invitar a clientes mediante enlaces
-compartidos manualmente. Cada cliente puede seleccionar una ficha existente
-del taller con el mismo correo verificado o crear una nueva. El acceso y el
+invitación caducan a las 168 horas; se intenta enviarlos mediante Zoho y también
+se ofrecen para compartirlos de forma segura si el envío no se confirma. La
+aceptación por Zoho no garantiza la entrega en el buzón.
+En **Invitaciones**, el propietario puede elegir administrador o empleado.
+El administrador de soporte también puede crear y consultar invitaciones de
+plataforma, y reenviarlas sin crear una segunda sastrería; esta facultad no se
+concede a los propietarios que no tengan el permiso de plataforma.
+Los empleados reciben el rol operativo existente y consumen un cupo del plan;
+la invitación pendiente no lo reserva. Desde **Invitaciones** se accede a
+**Gestionar empleados**, donde el propietario y el encargado consultan la
+identidad y el estado del acceso; el propietario puede retirarlo solo para esa sastrería.
+Las asignaciones históricas se conservan y reactivar requiere una invitación
+nueva. La función requiere la migración 045.
+Los administradores y encargados pueden invitar a clientes mediante enlaces.
+En **Invitaciones** pueden consultar el historial filtrado de su sastrería; solo
+el propietario ve las invitaciones del equipo. El historial distingue las
+revocaciones registradas y conserva el resultado del envío con la migración 047.
+**Auditoría**, disponible para propietarios y encargados, muestra las ediciones
+de fichas desde la migración 048, los cambios de dos ajustes fiscales desde la
+049 y los eventos existentes de invitaciones y accesos. La vista es
+parcial y no incluye toda la actividad histórica de la sastrería.
+Los envíos anteriores o no registrados se muestran como tales; la aceptación de
+Zoho no confirma entrega. Cada invitación corresponde a una ficha existente y
+exige la cuenta del destinatario autorizado. El acceso y el
 inicio del portal permiten consultar y seleccionar talleres vinculados. También
 se pueden consultar las últimas medidas verificadas por cada taller y guardar
 borradores personales privados, incluso incompletos. Los borradores no se
@@ -34,17 +87,39 @@ comparten hasta confirmar su envío y no modifican las medidas verificadas.
 Para entrar al portal se requiere un vínculo como cliente; el rol de administrador
 por sí solo no concede acceso. Una cuenta con ambos perfiles solo consulta sus
 propios datos de cliente.
+El inicio del portal organiza **Mis medidas**, **Catálogo** y **Contacto**; la
+cabecera conserva las citas y permite consultar el perfil de acceso en un
+diálogo de solo lectura. Las rutas `/portal/catalogo` y `/portal/contacto`
+consultan los endpoints de cliente, no los administrativos. El catálogo admite
+búsqueda, categorías y paginación, muestra precios base en centavos convertidos
+a DOP sin impuestos y conserva privadas las instrucciones internas. No inventa
+imágenes, descripciones públicas ni disponibilidad de inventario.
+Contacto reutiliza nombre comercial, logo, teléfono, correo y dirección
+registrada del perfil existente; oculta datos no configurados y no supone que
+un teléfono tenga WhatsApp. Horarios y redes sociales no tienen campos propios
+en la configuración actual. Cambiar de sastrería cancela las consultas
+anteriores y descarta sus resultados visibles.
+Las medidas permiten crear el primer borrador sin una ficha verificada previa;
+descartarlo requiere confirmación en un diálogo. Se conservan las revisiones
+concurrentes, la privacidad del borrador y la verificación por la sastrería.
+**El acceso independiente de clientes está habilitado mediante invitaciones y vínculos válidos.**
+Estos cambios no conceden membresías administrativas ni acceso a datos de otros clientes.
 Un borrador completo puede enviarse para revisión; solo se admite un envío
 pendiente por ficha y prenda. El personal autorizado puede revisarlo y crear una
 nueva versión verificada; el envío original y las versiones anteriores se
 conservan y las órdenes existentes no cambian. El portal permite a cada cliente
 agendar, consultar, reprogramar y cancelar sus citas; las solicitudes de compra aún
 están pendientes. En el taller seleccionado se pueden probar
-la búsqueda y creación de clientes; no se
+la búsqueda y creación de clientes. El propietario y el encargado también pueden
+editar la ficha, salvo el correo, y se avisa ante cambios concurrentes; no se
 deben introducir datos reales mientras faltan controles de seguridad y revisión
 legal. La ficha permite probar versiones verificadas de medidas de **Pantalón**,
 camisas, chaquetas y vestidos. Las etiquetas de medidas utilizan **Contorno**
 en lugar de **Ancho**, sin modificar ni convertir los valores guardados.
+El cambio de correo se solicita por separado desde la ficha: suspende el portal
+y requiere verificar el nuevo correo con Google en 24 horas. Se indica si Zoho
+aceptó los mensajes o si su envío no pudo confirmarse; la aceptación no garantiza
+entrega. Requiere la migración `044` y validación de proveedores reales.
 Abre **Servicios** desde el menú lateral en escritorio o desde **Más** en móvil.
 En `/servicios` se puede crear y buscar un catálogo por taller con precio base y
 plantillas de medidas; también se pueden editar las entradas y se detectan
@@ -70,7 +145,7 @@ de resumen conservan sus totales generales. **Registrar pago** admite órdenes
 y facturas manuales emitidas, y solo ofrece documentos con saldo disponible
 para abonar. Al liquidar un documento, se retira del selector; si una devolución
 reabre su saldo, vuelve a estar disponible al actualizar. Puedes escribir `4998.00` o `4998,00`,
-o pegar el importe mostrado como `RD$4,998.00`. El formulario muestra el saldo acumulado del cliente en
+o pegar el importe mostrado como `DOP$4,998.00`. El formulario muestra el saldo acumulado del cliente en
 el taller, sumando sus órdenes y facturas manuales emitidas, sin duplicar las
 facturas vinculadas. La tarjeta **Pendiente de cobrar** aplica la misma regla
 a todos los clientes del taller. Ambos saldos incluyen los importes base de
@@ -80,9 +155,42 @@ el total calculado. Inicio usa las métricas financieras y las citas del día
 consultables para esos mismos roles. El recibo puede conservar la referencia de una transferencia.
 El Resumen ejecutivo está disponible en `/reportes` para propietarios y encargados;
 consulta agregados reales de órdenes, clientes, pagos y facturas administrativas
-con filtros por fecha, cliente y estado. Los reportes no emplean datos ficticios.
-El catálogo no registra existencias ni niveles mínimos, por lo que el indicador
-de inventario se presenta explícitamente como no disponible.
+con filtros por fecha, cliente y estado. Muestra costos directos y margen de
+las órdenes creadas en el período con sus costos actuales, incluidos cambios
+posteriores, y gastos operativos del taller por separado, sin filtrar estos
+últimos por cliente ni estado. El margen no descuenta gastos generales ni
+incluye costos que aún no se hayan registrado. Los reportes no emplean datos ficticios.
+La sección **Gastos e inventario** está disponible en `/inventario` para
+propietarios y encargados. Permite crear categorías y registrar gastos
+operativos separados de las compras y pagos de materiales; configurar materiales,
+unidades de compra y conversiones por familia; revisar la distribución exacta
+de cargos adicionales; confirmar recepciones; consultar movimientos y registrar
+ajustes compensatorios con trazabilidad; y revisar pagos parciales y saldos de
+cada recepción. Los recibos de compra y pagos no se convierten en gastos
+operativos, y pagar no cambia las existencias. Las compensaciones revierten una
+sola vez movimientos completos y conservan su vínculo de auditoría. En el detalle
+de una orden, propietarios y encargados pueden registrar materiales, mano de
+obra, servicios externos y otros costos directos; las correcciones conservan el
+historial y permiten indicar si un material vuelve al inventario. No hay mínimos
+de stock. Los importes finales se expresan en centavos DOP. El impuesto informado
+se conserva como dato y cada línea permite indicar si forma parte del costo;
+KOTAILOR no calcula tasas ni decide su tratamiento fiscal.
+Esta funcionalidad requiere la migración de backend `046_order_production_costs.sql`,
+aplicada a la base local autorizada, pero no a producción.
+
+`npm run test:inventory-browser` realiza QA sintético de gastos e inventario en
+cinco anchos, valida desbordamiento, navegación por teclado accesible y reglas
+AXE con Playwright. Usa una API simulada y no envía datos reales.
+
+### Validación del portal del cliente
+
+`npm run test:portal-browser` compila y comprueba seis pantallas del portal en
+cinco anchos (320 a 1440 px), AXE, navegación, filtros, perfil y flujo de medidas.
+Usa un servidor temporal y respuestas sintéticas interceptadas; no consulta la
+API real, no habilita cuentas y no crea capturas. Requiere el navegador de
+Playwright instalado; `PORTAL_BROWSER_CHANNEL` permite usar un canal disponible.
+Las pruebas unitarias se ejecutan con
+`npm test -- --watch=false --include="src/app/portal/*.spec.ts"`.
 
 ### Impresión térmica: Epson TM-T88V (M244A)
 

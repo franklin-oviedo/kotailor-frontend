@@ -12,7 +12,8 @@ describe('CustomerDetail', () => {
   const measurements = { waist: 72.5, hip: 98, totalLength: 102, kneeWidth: 22, hemWidth: 20, rise: 29 };
   const customer = {
     id: 'customer-id', name: 'Cliente de prueba', phone: '8095550100',
-    email: null, documentNumber: null, createdAt: '2026-01-01T00:00:00Z',
+    email: null, kind: 'person', documentKind: null, documentNumber: null, contactAuthorized: false, revision: 1,
+    createdAt: '2026-01-01T00:00:00Z',
     measurementCatalog: [
       { id: 'womens_trousers', label: 'Pantalón',
         fields: Object.keys(measurements).map((key) => ({ key, label: key })) },
@@ -96,7 +97,7 @@ describe('CustomerDetail', () => {
     http.expectOne((entry) => entry.method === 'POST').flush({}, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
     expect(element.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
-    element.querySelector<HTMLButtonElement>('.secondary')!.click();
+    element.querySelector<HTMLButtonElement>('.refresh-history')!.click();
     http.expectOne((entry) => entry.url === `${url}/measurements`).flush({ versions: [], hasMore: false });
     http.expectOne((entry) => entry.url === `${url}/measurement-submissions`).flush({ submission: null });
     fixture.detectChanges();
@@ -175,6 +176,103 @@ describe('CustomerDetail', () => {
     expect(http.expectOne((entry) => entry.url === `${url}/measurement-submissions`).cancelled).toBe(true);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No pudimos cargar la ficha');
+  });
+
+  it('updates the profile without changing email and guards unsaved changes', () => {
+    const fixture = TestBed.createComponent(CustomerDetail);
+    fixture.detectChanges();
+    initialLoad();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.edit-button')!.click();
+    fixture.detectChanges();
+    const name = element.querySelector<HTMLInputElement>('#edit-name')!;
+    name.value = 'Nombre actualizado';
+    name.dispatchEvent(new Event('input'));
+    expect(fixture.componentInstance.canLeave()).toBe(false);
+    element.querySelector<HTMLFormElement>('.edit-profile')!.dispatchEvent(new Event('submit'));
+    const request = http.expectOne((entry) => entry.method === 'PUT');
+    expect(request.request.body).toEqual({
+      name: 'Nombre actualizado', phone: '8095550100', address: null, kind: 'person',
+      documentKind: null, documentNumber: null, contactAuthorized: false, revision: 1,
+    });
+    request.flush({ ...customer, name: 'Nombre actualizado', revision: 2 });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Nombre actualizado');
+    expect(fixture.componentInstance.canLeave()).toBe(true);
+  });
+
+  it('requires refreshing the profile after a conflict before retrying', () => {
+    const fixture = TestBed.createComponent(CustomerDetail);
+    fixture.detectChanges();
+    initialLoad();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.edit-button')!.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLFormElement>('.edit-profile')!.dispatchEvent(new Event('submit'));
+    http.expectOne((entry) => entry.method === 'PUT').flush({}, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.canLeave()).toBe(false);
+    const refresh = Array.from(element.querySelectorAll('button')).find((button) => button.textContent?.includes('Actualizar ficha'))!;
+    refresh.click();
+    http.expectOne(url).flush({ ...customer, name: 'Cambio concurrente', revision: 2 });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Cambio concurrente');
+    expect(fixture.componentInstance.canLeave()).toBe(true);
+  });
+
+  it('requests a verified email change and reports an unconfirmed notification', () => {
+    const fixture = TestBed.createComponent(CustomerDetail);
+    fixture.detectChanges();
+    initialLoad();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const dialog = element.querySelector<HTMLDialogElement>('dialog')!;
+    Object.defineProperty(dialog, 'showModal', { value: () => undefined });
+    const button = Array.from(element.querySelectorAll('button')).find((item) => item.textContent?.includes('Cambiar correo'))!;
+    button.click();
+    http.expectOne(`${url}/email-change`).flush({ status: 'none' });
+    fixture.detectChanges();
+    const email = element.querySelector<HTMLInputElement>('#new-customer-email')!;
+    email.value = 'new@example.invalid';
+    email.dispatchEvent(new Event('input'));
+    expect(fixture.componentInstance.canLeave()).toBe(false);
+    email.closest('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    const save = http.expectOne((entry) => entry.method === 'POST' && entry.url === `${url}/email-change`);
+    expect(save.request.body).toEqual({ newEmail: 'new@example.invalid' });
+    save.flush({ status: 'pending', verificationDelivery: 'accepted', previousNotification: 'not_confirmed' });
+    http.expectOne(`${url}/email-change`).flush({
+      status: 'pending', newEmail: 'new@example.invalid', expiresAt: '2026-01-02T00:00:00Z',
+      verificationDelivery: 'accepted', previousNotification: 'not_confirmed',
+    });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('no se pudo confirmar el aviso al correo anterior');
+    expect(element.textContent).toContain('Solicitud pendiente');
+  });
+
+  it('requires checking the status after an uncertain email-change request', () => {
+    const fixture = TestBed.createComponent(CustomerDetail);
+    fixture.detectChanges();
+    initialLoad();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    Object.defineProperty(element.querySelector('dialog')!, 'showModal', { value: () => undefined });
+    Array.from(element.querySelectorAll('button')).find((item) => item.textContent?.includes('Cambiar correo'))!.click();
+    http.expectOne(`${url}/email-change`).flush({ status: 'none' });
+    fixture.detectChanges();
+    const email = element.querySelector<HTMLInputElement>('#new-customer-email')!;
+    email.value = 'new@example.invalid';
+    email.dispatchEvent(new Event('input'));
+    email.closest('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    http.expectOne((entry) => entry.method === 'POST').flush({}, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Consulta el estado antes de solicitar otro enlace');
+    expect(element.querySelector('#new-customer-email')).toBeNull();
+    Array.from(element.querySelectorAll('button')).find((item) => item.textContent?.includes('Reintentar consulta'))!.click();
+    http.expectOne(`${url}/email-change`).flush({ status: 'pending', newEmail: 'new@example.invalid', expiresAt: '2026-01-02T00:00:00Z' });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Solicitud pendiente');
   });
 
   it('loads customer-submitted measures for explicit workshop verification', () => {

@@ -160,7 +160,7 @@
           <label for="payment-amount">Monto recibido (DOP)</label>
           <input id="payment-amount" type="text" inputmode="decimal" formControlName="amount" required
             [attr.aria-invalid]="form.controls.amount.touched && form.controls.amount.invalid ? 'true' : null" aria-describedby="payment-help" />
-          <p id="payment-help" class="help">Ejemplos: 4998.00, 4998,00 o RD$4,998.00.</p>
+          <p id="payment-help" class="help">Ejemplos: 4998.00, 4998,00 o DOP$4,998.00.</p>
           <label for="payment-method">Método de pago</label>
           <select id="payment-method" formControlName="method">
             @for (method of methodOptions; track method.value) { <option [value]="method.value">{{ method.label }}</option> }

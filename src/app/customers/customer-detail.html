@@ -24,7 +24,82 @@
         <p>{{ customer.phone }}@if (customer.email) { · {{ customer.email }} }</p>
         @if (customer.address) { <p>{{ customer.address }}</p> }
         <p>Identificación: {{ maskedDocument(customer) }}</p>
+        @if (workshop.role === roles.Owner || workshop.role === roles.Manager) {
+          @if (editing()) {
+            <form class="edit-profile" [formGroup]="editForm" (ngSubmit)="saveEdit()" novalidate>
+              <h3>Editar ficha</h3>
+              <label for="edit-name">Nombre completo *</label>
+              <input #editName id="edit-name" formControlName="name" autocomplete="name" maxlength="120" required [attr.aria-invalid]="editForm.controls.name.touched && (editForm.controls.name.invalid || editForm.controls.name.value.trim().length < 2)" [attr.aria-describedby]="editError() ? 'edit-error' : null" />
+              <label for="edit-phone">Teléfono *</label>
+              <input id="edit-phone" formControlName="phone" type="tel" autocomplete="tel" maxlength="30" required [attr.aria-invalid]="editForm.controls.phone.touched && (editForm.controls.phone.invalid || editForm.controls.phone.value.trim().length < 7)" [attr.aria-describedby]="editError() ? 'edit-error' : null" />
+              <label for="edit-address">Dirección (opcional)</label>
+              <input id="edit-address" formControlName="address" autocomplete="street-address" maxlength="500" />
+              <label for="edit-kind">Tipo de cliente</label>
+              <select id="edit-kind" formControlName="kind"><option value="person">Persona física</option><option value="company">Empresa</option></select>
+              <label for="edit-document-kind">Identificación fiscal</label>
+              <select id="edit-document-kind" formControlName="documentKind"><option value="">Sin identificación</option><option value="cedula">Cédula</option><option value="rnc">RNC</option><option value="passport">Pasaporte</option></select>
+              <label for="edit-document-number">Número de documento</label>
+              <input id="edit-document-number" formControlName="documentNumber" maxlength="30" />
+              <label class="confirmation"><input type="checkbox" formControlName="contactAuthorized" /> Autorización de contacto (opcional).</label>
+              <p>El correo se cambia por separado para proteger el acceso al portal.</p>
+              @if (editError()) { <p class="error" role="alert" id="edit-error">{{ editError() }}</p> }
+              @if (editRequiresRefresh()) {
+                <button class="secondary" type="button" [disabled]="editingSaving()" (click)="refreshCustomer()">Actualizar ficha y descartar cambios</button>
+              } @else {
+                <button class="primary" type="submit" [disabled]="editingSaving()">{{ editingSaving() ? 'Guardando…' : 'Guardar cambios' }}</button>
+                <button class="secondary discard" type="button" [disabled]="editingSaving()" (click)="cancelEdit()">Descartar cambios</button>
+              }
+            </form>
+          } @else if (form.dirty || saving() || loadingMore() || requiresRefresh()) {
+            <p>Guarda o descarta los cambios antes de invitar al cliente.</p>
+          } @else {
+            <button #editButton class="secondary edit-button" type="button" (click)="beginEdit()">Editar ficha</button>
+            <button #emailButton class="secondary edit-button" type="button" (click)="openEmailDialog()">Cambiar correo</button>
+            <a routerLink="/invitar-cliente" [queryParams]="{ cliente: customer.id }">Invitar al portal</a>
+          }
+          <dialog #emailDialog aria-labelledby="email-change-title" aria-describedby="email-change-help" (cancel)="emailDialogCancel($event)" (close)="emailDialogClosed()">
+            <h2 id="email-change-title" tabindex="-1" autofocus>Cambiar correo del cliente</h2>
+            <p id="email-change-help">Se revocarán las invitaciones pendientes y se suspenderá el acceso al portal. Si existe un vínculo, se cerrarán todas las sesiones del portal de esta persona, también en otras sastrerías. Sus datos y borradores se conservan.</p>
+            <p>La persona debe verificar el nuevo correo e iniciar sesión con su cuenta de Google en un plazo de 24 horas. Si el acceso estaba suspendido previamente, seguirá suspendido.</p>
+            @if (emailLoading()) {
+              <p role="status">Consultando estado…</p>
+            } @else if (emailStatus(); as status) {
+              @if (status.status !== 'none') {
+                <p>Solicitud {{ status.status === 'expired' ? 'vencida' : 'pendiente' }} para {{ status.newEmail }}. Vencimiento: {{ status.expiresAt | date:'dd/MM/yyyy HH:mm':'-0400' }} (hora de Santo Domingo).</p>
+                <p>Solicitar otro enlace invalida el anterior. El acceso permanece suspendido hasta verificar el nuevo correo.</p>
+                @if (status.verificationDelivery === 'accepted') {
+                  <p>El proveedor aceptó el mensaje de verificación; esto no garantiza su entrega.</p>
+                } @else {
+                  <p>No se ha confirmado el envío del enlace de verificación.</p>
+                }
+                @if (status.previousNotification === 'not_confirmed' || status.previousNotification === 'pending') {
+                  <p>No se ha confirmado el aviso al correo anterior.</p>
+                }
+              }
+              <form (submit)="$event.preventDefault(); requestEmailChange()" novalidate>
+                <label for="new-customer-email">Nuevo correo de Google</label>
+                <input id="new-customer-email" type="email" autocomplete="email" maxlength="254" required [formControl]="email" [attr.aria-invalid]="email.touched && email.invalid" [attr.aria-describedby]="emailError() ? 'email-change-error' : null" />
+                <button class="primary" type="submit" [disabled]="emailSaving()">{{ emailSaving() ? 'Solicitando…' : 'Solicitar enlace de verificación' }}</button>
+              </form>
+            } @else {
+              <button class="secondary" type="button" (click)="loadEmailStatus()">Reintentar consulta</button>
+            }
+            @if (emailError()) { <p class="error" role="alert" id="email-change-error">{{ emailError() }}</p> }
+            @if (emailNotice()) { <p class="success" role="status">{{ emailNotice() }}</p> }
+            <button class="secondary" type="button" [disabled]="emailLoading() || emailSaving()" (click)="emailDialog.close()">Cerrar</button>
+          </dialog>
+          @if (privacyEnabled) {
+            <button class="secondary edit-button" type="button" [attr.aria-expanded]="showPrivacy()" (click)="showPrivacy.set(!showPrivacy())">
+              {{ showPrivacy() ? 'Cerrar solicitudes de eliminación' : 'Solicitudes de eliminación' }}
+            </button>
+            @if (showPrivacy()) {
+              <app-privacy-requests [workshopId]="workshop.id" [customerId]="customer.id" channel="workshop" />
+              <app-privacy-holds [workshopId]="workshop.id" [customerId]="customer.id" />
+            }
+          }
+        }
       </section>
+      @if (!editing()) {
       <div class="tabs"><strong>Medidas</strong><span>Órdenes: próximamente</span><span>Datos fiscales: próximamente</span></div>
       <div class="garment-buttons" role="group" aria-label="Tipo de prenda">
         @for (garment of customer.measurementCatalog; track garment.id) {
@@ -71,7 +146,7 @@
         @if (form.controls.confirmed.touched && form.controls.confirmed.invalid) { <p class="field-error" id="confirmation-error">Confirma la verificación antes de guardar.</p> }
         @if (saveError()) { <p class="error" role="alert">{{ saveError() }}</p> }
         @if (success()) { <p class="success" role="status">{{ success() }}</p> }
-        @if (requiresRefresh()) { <button class="secondary" type="button" [disabled]="loadingMore()" (click)="refreshHistory()">Actualizar historial</button> }
+        @if (requiresRefresh()) { <button class="secondary refresh-history" type="button" [disabled]="loadingMore()" (click)="refreshHistory()">Actualizar historial</button> }
         <button class="primary" type="submit" [disabled]="saving() || loading() || loadingMore() || requiresRefresh()">{{ saving() ? 'Guardando…' : (pendingSubmission() ? 'Revisar y crear versión' : 'Guardar nueva versión verificada') }}</button>
         @if (form.dirty && !requiresRefresh()) { <button class="secondary discard" type="button" [disabled]="saving() || loadingMore()" (click)="discardChanges()">Descartar cambios</button> }
         <p class="help">Cada guardado crea una nueva versión y conserva las anteriores. El cliente vinculado puede consultar la última versión verificada en su portal.</p>
@@ -91,6 +166,7 @@
         @if (historyError()) { <p class="error" role="alert">{{ historyError() }}</p> }
         <app-pagination label="Paginación del historial de medidas" [info]="historyPage()" [busy]="loadingMore() || saving()" (change)="changeHistoryPage($event)" />
       </section>
+      }
     </div>
   }
 </ng-template>

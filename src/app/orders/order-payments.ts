@@ -6,6 +6,7 @@ import { EMPTY, Subject, catchError, switchMap, tap } from 'rxjs';
 import { initialPage, Pagination, type PageRequest } from '../shared/pagination';
 import type { InvoiceCollection } from '../shared/invoice-status';
 import { apiUrl } from '../api.interceptor';
+import { formatDop } from '../shared/money';
 
 enum Kind { Payment = 'payment', Refund = 'refund' }
 enum Method { Cash = 'cash', Transfer = 'transfer', Card = 'card', Other = 'other' }
@@ -31,7 +32,6 @@ export class OrderPayments {
   private readonly destroyRef = inject(DestroyRef);
   private readonly requests = new Subject<string>();
   private pendingRequest: { fingerprint: string; id: string } | null = null;
-  private readonly moneyFormatter = new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' });
   protected readonly kinds = Kind;
   protected readonly methods = Method;
   protected readonly ledger = signal<Ledger | null>(null);
@@ -127,7 +127,7 @@ export class OrderPayments {
       });
   }
 
-  protected money(cents: number): string { return this.moneyFormatter.format(cents / 100); }
+  protected money(cents: number): string { return formatDop(cents); }
   protected methodLabel(method: Method): string {
     const labels: Record<Method, string> = {
       [Method.Cash]: 'Efectivo', [Method.Transfer]: 'Transferencia', [Method.Card]: 'Tarjeta', [Method.Other]: 'Otro',

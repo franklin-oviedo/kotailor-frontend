@@ -1,5 +1,6 @@
 <app-portal-header [userName]="auth.session()?.user?.name || ''" [loggingOut]="loggingOut()"
-  (signOut)="logout()" (unavailable)="unavailable($event)" />
+  [workshopId]="workshopId" [workshopName]="data()?.workshopName || ''"
+  (signOut)="logout()" />
 <main>
   <h1>Medidas enviadas</h1>
   @if (loading()) {
@@ -38,7 +39,7 @@
     </div>
     <div class="actions">
       <a class="button" routerLink="/portal/medidas" [queryParams]="{ taller: workshopId }">Volver a mis medidas</a>
-      <button class="button secondary" type="button" (click)="unavailable('Agendar una toma de medidas')">Agendar una toma de medidas</button>
+      <a class="button secondary" routerLink="/portal/citas" [queryParams]="{ taller: workshopId }">Agendar una toma de medidas</a>
     </div>
     <p class="footnote">Información privada de tu cuenta en {{ sent.workshopName }}.</p>
   }

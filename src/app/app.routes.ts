@@ -33,6 +33,12 @@ export const routes: Routes = [
     loadComponent: () => import('./payments/payments').then((module) => module.Payments),
   },
   {
+    path: 'inventario',
+    title: 'Gastos e inventario',
+    canActivate: [workshopSelectionGuard],
+    loadComponent: () => import('./inventory/inventory').then((module) => module.Inventory),
+  },
+  {
     path: 'facturacion',
     title: 'Facturación administrativa',
     canActivate: [workshopSelectionGuard],
@@ -52,6 +58,24 @@ export const routes: Routes = [
     loadComponent: () => import('./reports/reports').then((module) => module.Reports),
   },
   {
+    path: 'auditoria',
+    title: 'Auditoría',
+    canActivate: [workshopSelectionGuard],
+    loadComponent: () => import('./audit/audit-history').then((module) => module.AuditHistory),
+  },
+  {
+    path: 'suscripcion',
+    title: 'Suscripción',
+    canActivate: [workshopSelectionGuard],
+    loadComponent: () => import('./subscriptions/subscription').then((module) => module.Subscription),
+  },
+  {
+    path: 'solicitudes-privacidad',
+    title: 'Solicitudes de eliminación',
+    canActivate: [workshopSelectionGuard],
+    loadComponent: () => import('./privacy/privacy-queue').then((module) => module.PrivacyQueue),
+  },
+  {
     path: 'agenda/calendar',
     title: 'Google Calendar',
     canActivate: [workshopSelectionGuard],
@@ -62,6 +86,12 @@ export const routes: Routes = [
     title: 'Producción',
     canActivate: [workshopSelectionGuard],
     loadComponent: () => import('./production/production').then((module) => module.Production),
+  },
+  {
+    path: 'empleados',
+    title: 'Empleados',
+    canActivate: [workshopSelectionGuard],
+    loadComponent: () => import('./employees/employees').then((module) => module.Employees),
   },
   {
     path: 'servicios',
@@ -123,6 +153,18 @@ export const routes: Routes = [
     title: 'Inicio de cliente',
     canActivate: [clientPortalGuard],
     loadComponent: () => import('./portal/portal-home').then((module) => module.PortalHome),
+  },
+  {
+    path: 'portal/catalogo',
+    title: 'Catálogo de mi sastrería',
+    canActivate: [clientPortalGuard],
+    loadComponent: () => import('./portal/portal-catalog').then((module) => module.PortalCatalog),
+  },
+  {
+    path: 'portal/contacto',
+    title: 'Contacto de mi sastrería',
+    canActivate: [clientPortalGuard],
+    loadComponent: () => import('./portal/portal-contact').then((module) => module.PortalContact),
   },
   {
     path: 'portal/citas',

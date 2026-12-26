@@ -29,6 +29,7 @@ export class Access implements OnInit {
   protected readonly notice = signal('');
   protected readonly loading = signal(true);
   protected readonly loggingOut = signal(false);
+  protected readonly requestRequired = signal(false);
 
   ngOnInit(): void {
     const error = this.route.snapshot.queryParamMap.get('authError');
@@ -49,10 +50,11 @@ export class Access implements OnInit {
     this.auth.restore().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (session) => {
         this.loading.set(false);
+        this.requestRequired.set(
+          error === AuthenticationError.NoWorkshop || this.auth.requestRequired() || (!!session && !canAccessWorkshops(session)),
+        );
         if (session && canAccessWorkshops(session)) {
           void this.router.navigate(['/inicio']);
-        } else if (session) {
-          this.notice.set('Tu cuenta aún no tiene autorización para acceder a una sastrería. Solicita una invitación a un administrador.');
         }
       },
       error: () => {
@@ -67,6 +69,7 @@ export class Access implements OnInit {
     this.auth.logout().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.loggingOut.set(false);
+        this.requestRequired.set(false);
         this.notice.set('Cerraste tu sesión de forma segura.');
       },
       error: () => {
