@@ -1,0 +1,72 @@
+@if (sent()) {
+  <div class="confirmation" role="status">
+    <h3>Solicitud enviada</h3>
+    @if (kind() === 'access') {
+      <p>Tu solicitud fue enviada. Un administrador podrá revisarla y contactarte. El acceso requiere una invitación.</p>
+    } @else {
+      <p>Tu solicitud de información fue enviada. Podremos contactarte para responder tu consulta.</p>
+    }
+    @if (confirmationSent()) {
+      <p>Enviamos una confirmación a tu correo electrónico.</p>
+    } @else {
+      <p>No pudimos confirmar el envío del correo de confirmación. No necesitas enviar de nuevo la solicitud.</p>
+    }
+    <button type="button" class="secondary" (click)="reset()">Enviar otra solicitud</button>
+  </div>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="saving()">
+    <p class="form-intro">Todos los campos son obligatorios.</p>
+    @if (kind() === 'access') {
+      <label for="request-workshop">Nombre de la sastrería</label>
+      <input id="request-workshop" formControlName="workshopName" autocomplete="organization" maxlength="200" required
+        [attr.aria-invalid]="form.controls.workshopName.touched && form.controls.workshopName.invalid"
+        [attr.aria-describedby]="form.controls.workshopName.touched && form.controls.workshopName.invalid ? 'request-workshop-error' : null" />
+      @if (form.controls.workshopName.touched && form.controls.workshopName.invalid) {
+        <p id="request-workshop-error" class="field-error">Escribe el nombre de la sastrería (al menos 2 caracteres).</p>
+      }
+    }
+    <label for="request-contact">Nombre de contacto</label>
+    <input id="request-contact" formControlName="contactName" autocomplete="name" maxlength="200" required
+      [attr.aria-invalid]="form.controls.contactName.touched && form.controls.contactName.invalid"
+      [attr.aria-describedby]="form.controls.contactName.touched && form.controls.contactName.invalid ? 'request-contact-error' : null" />
+    @if (form.controls.contactName.touched && form.controls.contactName.invalid) {
+      <p id="request-contact-error" class="field-error">Escribe tu nombre (al menos 2 caracteres).</p>
+    }
+    <label for="request-email">{{ kind() === 'access' ? 'Correo de tu cuenta de Google' : 'Correo electrónico' }}</label>
+    <input id="request-email" type="email" formControlName="email" autocomplete="email" maxlength="254" required
+      [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+      [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'request-email-error' : null" />
+    @if (form.controls.email.touched && form.controls.email.invalid) {
+      <p id="request-email-error" class="field-error">Escribe un correo electrónico válido.</p>
+    }
+    <label for="request-phone">Teléfono</label>
+    <input id="request-phone" type="tel" formControlName="phone" autocomplete="tel" maxlength="30" required
+      [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid"
+      [attr.aria-describedby]="form.controls.phone.touched && form.controls.phone.invalid ? 'request-phone-error' : null" />
+    @if (form.controls.phone.touched && form.controls.phone.invalid) {
+      <p id="request-phone-error" class="field-error">Escribe un teléfono válido de al menos 7 caracteres.</p>
+    }
+    @if (kind() === 'access') {
+      <label for="request-address">Dirección de la sastrería</label>
+      <input id="request-address" formControlName="address" autocomplete="street-address" maxlength="300" required
+        [attr.aria-invalid]="form.controls.address.touched && form.controls.address.invalid"
+        [attr.aria-describedby]="form.controls.address.touched && form.controls.address.invalid ? 'request-address-error' : null" />
+      @if (form.controls.address.touched && form.controls.address.invalid) {
+        <p id="request-address-error" class="field-error">Escribe la dirección (al menos 5 caracteres).</p>
+      }
+    } @else {
+      <label for="request-message">¿Qué te gustaría saber?</label>
+      <textarea id="request-message" formControlName="message" rows="4" maxlength="2000" required
+        [attr.aria-invalid]="form.controls.message.touched && form.controls.message.invalid"
+        [attr.aria-describedby]="form.controls.message.touched && form.controls.message.invalid ? 'request-message-error' : null"></textarea>
+      @if (form.controls.message.touched && form.controls.message.invalid) {
+        <p id="request-message-error" class="field-error">Escribe tu consulta (al menos 5 caracteres).</p>
+      }
+    }
+    <p class="privacy">Al enviar, utilizaremos estos datos para responder tu solicitud. Consulta la <a routerLink="/privacidad">política de privacidad</a>.</p>
+    @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+    <button class="primary" type="submit" [disabled]="saving()">
+      {{ saving() ? 'Enviando…' : kind() === 'access' ? 'Enviar solicitud de acceso' : 'Solicitar información' }}
+    </button>
+  </form>
+}

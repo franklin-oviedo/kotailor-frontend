@@ -1,10 +1,11 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { RequestForm } from '../public-requests/request-form';
 
 @Component({
   selector: 'app-landing',
-  imports: [NgOptimizedImage, RouterLink],
+  imports: [NgOptimizedImage, RouterLink, RequestForm],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,9 +45,9 @@ export class Landing {
   ];
   protected readonly steps = [
     {
-      title: 'Recibe tu invitación',
+      title: 'Solicita tu acceso',
       description:
-        'Un administrador autoriza el acceso de tu sastrería. Los encargados pueden invitar a sus clientes.',
+        'Solicita el acceso desde la página de inicio de sesión. Un administrador revisará tu solicitud y podrá enviarte una invitación.',
     },
     {
       title: 'Accede con Google',

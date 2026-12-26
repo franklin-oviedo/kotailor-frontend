@@ -5,7 +5,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router, UrlTree } from '@angular/router';
 import { isObservable } from 'rxjs';
-import { workshopSelectionGuard } from '../auth/auth.guard';
+import { authGuard, workshopSelectionGuard } from '../auth/auth.guard';
 import { AuthService, MembershipRole } from '../auth/auth.service';
 import { Invitation } from './invitation';
 import { ManageInvitations } from './manage-invitations';
@@ -17,6 +17,33 @@ const first = { id: 'first', name: 'Primera sastrería', role: MembershipRole.Ow
 const second = { id: 'second', name: 'Segunda sastrería', role: MembershipRole.Staff };
 
 describe('Workshop selection', () => {
+  it.each([
+    { platformAdministrator: false, canCreateWorkshop: false, allowed: false },
+    { platformAdministrator: true, canCreateWorkshop: false, allowed: true },
+    { platformAdministrator: false, canCreateWorkshop: true, allowed: true },
+  ])('checks authorization for users without a workshop: $platformAdministrator / $canCreateWorkshop', (scenario) => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    for (const guard of [workshopSelectionGuard, authGuard]) {
+      const result = TestBed.runInInjectionContext(() => guard(null!, null!));
+      if (!isObservable(result)) throw new Error('Expected asynchronous guard');
+      let destination: boolean | UrlTree | undefined;
+      result.subscribe((value) => { if (typeof value === 'boolean' || value instanceof UrlTree) destination = value; });
+      http.expectOne('/api/auth/me').flush({
+        user, workshops: [], platformAdministrator: scenario.platformAdministrator,
+        canCreateWorkshop: scenario.canCreateWorkshop,
+      });
+      if (scenario.allowed) {
+        expect(destination).toBe(true);
+      } else {
+        expect(destination).toBeInstanceOf(UrlTree);
+        expect(router.serializeUrl(destination as UrlTree)).toBe('/acceso');
+      }
+    }
+    http.verify();
+  });
+
   it('submits an authorized workshop creation form', () => {
     TestBed.configureTestingModule({
       imports: [CreateWorkshop],

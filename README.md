@@ -9,10 +9,16 @@ mantiene en `/acceso`, con el diseño aprobado para escritorio y móvil. La
 actividad mostrada en la presentación del acceso es únicamente un ejemplo visual.
 Los enlaces anteriores de error OAuth a `/?authError=...` se redirigen al acceso
 conservando el mensaje. La landing no requiere una sesión ni consulta datos del negocio.
+El formulario informativo de la landing y la solicitud de acceso del modal de
+`/acceso` envían mensajes distintos al buzón configurado en el backend. La
+solicitud no concede acceso: un administrador debe revisarla y compartir una
+invitación. La configuración de Zoho Mail y las migraciones están documentadas
+en el backend; hasta configurarlas, los formularios muestran un error de envío.
 
 El acceso con Google está integrado con el backend NestJS y PostgreSQL. Tras
-iniciar sesión se muestra la pantalla de inicio; si no existe un taller asociado,
-los indicadores muestran que los datos no están disponibles. Las invitaciones
+iniciar sesión, la navegación al área de sastrerías exige una membresía, permiso
+para crear un taller o administración de plataforma. Si no existe autorización,
+la pantalla de acceso informa que se necesita una invitación. Las invitaciones
 de administradores permiten asociarse a un taller o crear uno cuando se recibe
 autorización. Si una cuenta pertenece a varios talleres, debe seleccionar uno;
 puede cambiarlo desde la cabecera. La selección se mantiene durante la sesión

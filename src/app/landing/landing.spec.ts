@@ -61,4 +61,16 @@ describe('Public landing and access navigation', () => {
     expect(TestBed.inject(Router).url).toBe('/acceso');
     expect(harness.routeNativeElement!.querySelector('a.google-button')).not.toBeNull();
   });
+
+  it('keeps an authenticated user without authorization on the access page', async () => {
+    const harness = await RouterTestingHarness.create('/acceso');
+    http.expectOne('/api/auth/me').flush({
+      user: { id: 'user-id', name: 'Test', email: 'test@example.invalid' },
+      workshops: [], platformAdministrator: false, canCreateWorkshop: false,
+    });
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/acceso');
+    expect(harness.routeNativeElement!.textContent).toContain('aún no tiene autorización');
+    expect(harness.routeNativeElement!.textContent).toContain('Cerrar sesión');
+  });
 });

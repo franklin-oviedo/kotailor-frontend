@@ -159,6 +159,7 @@ h3 {
   line-height: 1.7;
 }
 .features,
+.information,
 .site-footer {
   background: #f5f8f9;
 }
@@ -202,7 +203,8 @@ details p {
   color: white;
 }
 .document-grid,
-.questions {
+.questions,
+.information-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 28px 72px;
@@ -232,6 +234,7 @@ details p {
 .portal .button {
   flex-shrink: 0;
 }
+.information p + p { margin-top: 16px; }
 details {
   border-bottom: 1px solid #cfdadd;
 }
@@ -314,7 +317,8 @@ details p {
   .feature-grid,
   .steps,
   .document-grid,
-  .questions {
+  .questions,
+  .information-grid {
     grid-template-columns: 1fr;
     gap: 24px;
   }

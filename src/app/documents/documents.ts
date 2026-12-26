@@ -54,6 +54,8 @@ const documents: Record<DocumentKind, DocumentContent> = {
       {
         title: 'Sastrerías e invitaciones de administradores',
         paragraphs: [
+          'Desde «Solicitar acceso para mi sastrería» en la pantalla de acceso puedes enviar los datos del negocio y de contacto para revisión. El envío no crea una cuenta ni concede acceso; un administrador debe autorizarla mediante una invitación.',
+          'En la página principal puedes enviar una solicitud de información independiente, con tu nombre, correo, teléfono y consulta.',
           'Si perteneces a varias sastrerías, selecciona la que deseas utilizar. Puedes cambiarla desde el nombre de la sastrería en la cabecera; al recargar la página tendrás que seleccionarlo nuevamente.',
           'El administrador de plataforma puede crear una sastrería e invitar a su primer administrador, o autorizar a una persona a crear la suya. El administrador de la sastrería también puede invitar a otro administrador desde «Invitaciones».',
           'Copia el enlace generado y envíalo de forma segura: no se envía automáticamente. Caduca a los siete días y solo puede aceptarlo la cuenta de Google del correo indicado. Si la invitación autoriza a crear una sastrería, utiliza «Crear sastrería» después de aceptarla.',
@@ -168,6 +170,13 @@ const documents: Record<DocumentKind, DocumentContent> = {
         paragraphs: [
           'Al ingresar con Google se verifican el identificador de tu cuenta, correo electrónico verificado y nombre. Se almacenan esos datos y las fechas de creación y actualización de tu registro.',
           'La aplicación no almacena tu contraseña de Google. El acceso no conserva tokens de Google ni solicita permisos de Gmail, Drive o Calendar. Si conectas Calendar por separado, se solicita permiso para listar calendarios y gestionar eventos accesibles y se conserva cifrado el token de renovación hasta desconectar.',
+        ],
+      },
+      {
+        title: 'Solicitudes de información y acceso',
+        paragraphs: [
+          'Las solicitudes de información incluyen nombre, correo, teléfono y consulta. Las solicitudes de acceso incluyen además el nombre y la dirección de la sastrería y el correo de Google indicado por la persona solicitante.',
+          'La aplicación envía estos datos al buzón configurado mediante Zoho Mail para que el equipo pueda revisarlos y responder. La conservación y el acceso a los mensajes dependen de la configuración de ese buzón; los plazos definitivos están pendientes de revisión.',
         ],
       },
       {

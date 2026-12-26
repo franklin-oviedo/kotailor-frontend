@@ -9,12 +9,13 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AuthenticationError, AuthService } from '../auth/auth.service';
+import { AuthenticationError, AuthService, canAccessWorkshops } from '../auth/auth.service';
 import { apiUrl } from '../api.interceptor';
+import { RequestForm } from '../public-requests/request-form';
 
 @Component({
   selector: 'app-access',
-  imports: [NgOptimizedImage, RouterLink],
+  imports: [NgOptimizedImage, RouterLink, RequestForm],
   templateUrl: './access.html',
   styleUrl: './access.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +49,11 @@ export class Access implements OnInit {
     this.auth.restore().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (session) => {
         this.loading.set(false);
-        if (session) void this.router.navigate(['/inicio']);
+        if (session && canAccessWorkshops(session)) {
+          void this.router.navigate(['/inicio']);
+        } else if (session) {
+          this.notice.set('Tu cuenta aún no tiene autorización para acceder a una sastrería. Solicita una invitación a un administrador.');
+        }
       },
       error: () => {
         this.loading.set(false);

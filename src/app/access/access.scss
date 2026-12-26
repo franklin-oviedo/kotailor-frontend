@@ -3,6 +3,46 @@
   color: #16343c;
 }
 
+.request-button {
+  display: block;
+  margin-top: 16px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: #005d74;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.request-dialog {
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 28px;
+  border: 0;
+  border-radius: 16px;
+  color: #16343c;
+  box-shadow: 0 16px 48px #16343c40;
+}
+.request-dialog::backdrop { background: #102a32a6; }
+.dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.dialog-header h2 { margin: 8px 0 0; font-size: 26px; }
+.dialog-eyebrow { color: #005d74; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+.dialog-description { margin: 16px 0; color: #4b6065; line-height: 1.5; }
+.dialog-close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #e7f5f6;
+  color: #005d74;
+  font-size: 25px;
+  cursor: pointer;
+}
+.request-button:focus-visible, .dialog-close:focus-visible { outline: 3px solid #00778c; outline-offset: 2px; }
+
 p, h1, h2, h3 {
   margin: 0;
 }

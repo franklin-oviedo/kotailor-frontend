@@ -12,6 +12,7 @@
   <nav aria-label="Navegación principal">
     <a class="section-link" href="#funcionalidades">Funcionalidades</a>
     <a class="section-link" href="#como-funciona">Cómo funciona</a>
+    <a class="section-link" href="#informacion">Solicitar información</a>
     <a class="section-link" routerLink="/ayuda">Ayuda</a>
     <a class="button secondary" routerLink="/acceso"
       >Iniciar sesión <span aria-hidden="true">↗</span></a
@@ -33,6 +34,7 @@
           >Acceder a mi sastrería <span aria-hidden="true">→</span></a
         >
         <a class="button secondary" routerLink="/portal">Soy cliente</a>
+        <a class="button secondary" href="#informacion">Solicitar información</a>
       </div>
       <p class="reassurance">Con Google · Sin contraseñas · Acceso por invitación</p>
     </div>
@@ -149,6 +151,20 @@
     <a class="button secondary" routerLink="/portal"
       >Entrar al portal del cliente <span aria-hidden="true">→</span></a
     >
+  </section>
+
+  <section id="informacion" class="information section" aria-labelledby="information-title">
+    <div class="wrap information-grid">
+      <div>
+        <p class="eyebrow">CONOCE KOTAILOR</p>
+        <h2 id="information-title">Hablemos de tu sastrería.</h2>
+        <p>Déjanos tus datos y tu consulta para recibir más información sobre la plataforma.</p>
+        <p>Si ya deseas solicitar acceso, hazlo desde <a routerLink="/acceso">iniciar sesión</a>.</p>
+      </div>
+      <div class="card">
+        <app-request-form kind="information" />
+      </div>
+    </div>
   </section>
 
   <section class="questions section wrap" aria-labelledby="questions-title">

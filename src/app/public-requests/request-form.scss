@@ -1,0 +1,38 @@
+:host { display: block; color: #16343c; }
+form { display: grid; gap: 8px; }
+p, h3 { margin: 0; }
+.form-intro, .privacy { font-size: 13px; line-height: 1.5; color: #4b6065; }
+label { margin-top: 8px; font-size: 14px; font-weight: 600; }
+input, textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #9db1b5;
+  border-radius: 8px;
+  color: #16343c;
+  background: white;
+  font: inherit;
+}
+textarea { resize: vertical; }
+input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: #a32323; }
+input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 3px solid #00778c;
+  outline-offset: 2px;
+}
+.field-error, .form-error { color: #a32323; font-size: 13px; line-height: 1.4; }
+.privacy { margin-top: 8px; }
+a { color: #005d74; }
+button {
+  min-height: 48px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.primary { margin-top: 8px; background: #005d74; color: white; }
+button.primary:hover { background: #16343c; }
+button.secondary { margin-top: 16px; background: #e7f5f6; color: #005d74; }
+button:disabled { opacity: .65; cursor: wait; }
+.confirmation p { margin-top: 12px; line-height: 1.6; }

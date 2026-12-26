@@ -69,6 +69,7 @@
         Usa la cuenta de Google asociada a tu sastrería.<br />
         Si eres nuevo, solicita una invitación para crear tu negocio.
       </p>
+      <button class="request-button" type="button" (click)="requestDialog.showModal()">Solicitar acceso para mi sastrería</button>
 
       <div class="calendar">
         <h2>Tú decides qué conectar</h2>
@@ -86,3 +87,15 @@
     </div>
   </section>
 </main>
+
+<dialog #requestDialog class="request-dialog" aria-labelledby="access-request-title" (keydown.escape)="requestDialog.close(); $event.preventDefault()">
+  <div class="dialog-header">
+    <div>
+      <p class="dialog-eyebrow">EMPIEZA CON KOTAILOR</p>
+      <h2 id="access-request-title">Solicitar acceso</h2>
+    </div>
+    <button class="dialog-close" type="button" aria-label="Cerrar solicitud de acceso" (click)="requestDialog.close()">×</button>
+  </div>
+  <p class="dialog-description">Cuéntanos sobre tu sastrería. Un administrador revisará tu solicitud; el acceso requiere una invitación.</p>
+  <app-request-form kind="access" />
+</dialog>

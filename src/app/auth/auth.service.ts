@@ -22,6 +22,10 @@ export interface AuthenticatedSession {
   canCreateWorkshop: boolean;
 }
 
+export function canAccessWorkshops(session: AuthenticatedSession): boolean {
+  return session.workshops.length > 0 || session.platformAdministrator || session.canCreateWorkshop;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
